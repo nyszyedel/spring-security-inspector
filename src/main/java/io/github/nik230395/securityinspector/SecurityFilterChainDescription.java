@@ -1,0 +1,15 @@
+package io.github.nik230395.securityinspector;
+
+import java.util.List;
+
+/**
+ * One {@code SecurityFilterChain} as seen by the {@code FilterChainProxy}.
+ *
+ * @param order position in the proxy; the first chain whose matcher matches handles the request
+ * @param beanName name of the {@code SecurityFilterChain} bean, or {@code null} if the chain is not a bean
+ *                 (for example chains created by {@code WebSecurityCustomizer#ignoring()})
+ * @param requestMatcher description of the request matcher that selects this chain
+ * @param filters fully qualified class names of the filters, in invocation order
+ */
+public record SecurityFilterChainDescription(int order, String beanName, String requestMatcher, List<String> filters) {
+}
