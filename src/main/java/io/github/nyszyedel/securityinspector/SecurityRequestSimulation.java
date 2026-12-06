@@ -1,0 +1,19 @@
+package io.github.nyszyedel.securityinspector;
+
+import java.util.List;
+
+/**
+ * What Spring Security would do with a request.
+ *
+ * @param method HTTP method of the simulated request
+ * @param path path of the simulated request, without context path
+ * @param authorities authorities of the simulated user; empty for an anonymous user
+ * @param chain the first chain whose matcher matches, or {@code null} if no chain handles the request
+ * @param granted whether the chain's {@code AuthorizationFilter} grants access, or {@code null} if the chain
+ *                has no {@code AuthorizationFilter}
+ * @param decision the authorization decision as reported by Spring Security, or {@code null} if the chain has
+ *                 no {@code AuthorizationFilter}
+ */
+public record SecurityRequestSimulation(String method, String path, List<String> authorities,
+		SecurityFilterChainDescription chain, Boolean granted, String decision) {
+}

@@ -1,13 +1,22 @@
 package io.github.nyszyedel.securityinspector;
 
+import java.util.ArrayList;
 import java.util.List;
+
+import org.jspecify.annotations.Nullable;
 
 import org.springframework.boot.actuate.endpoint.annotation.Endpoint;
 import org.springframework.boot.actuate.endpoint.annotation.ReadOperation;
+import org.springframework.boot.actuate.endpoint.annotation.Selector;
+import org.springframework.util.StringUtils;
 
 /**
- * Actuator endpoint {@code /actuator/securityfilterchains} that lists all Spring Security filter
- * chains in the order they are tried.
+ * Actuator endpoint {@code /actuator/securityfilterchains}.
+ * <ul>
+ * <li>{@code GET /actuator/securityfilterchains} lists all chains in the order they are tried.</li>
+ * <li>{@code GET /actuator/securityfilterchains/api/orders?method=POST&roles=ADMIN} shows which chain handles
+ * {@code POST /api/orders} and whether a user with {@code ROLE_ADMIN} is allowed.</li>
+ * </ul>
  */
 @Endpoint(id = "securityfilterchains")
 public class SecurityFilterChainsEndpoint {
@@ -21,6 +30,25 @@ public class SecurityFilterChainsEndpoint {
 	@ReadOperation
 	public SecurityFilterChainsReport securityFilterChains() {
 		return new SecurityFilterChainsReport(this.inspector.describe());
+	}
+
+	/**
+	 * @param path request path segments
+	 * @param method HTTP method, {@code GET} if absent
+	 * @param roles comma-separated roles, {@code ROLE_} is added if missing; anonymous user if absent
+	 * @param authorities comma-separated authorities used as they are, for example {@code SCOPE_read}
+	 * @return what Spring Security would do with the request
+	 */
+	@ReadOperation
+	public SecurityRequestSimulation simulate(@Selector(match = Selector.Match.ALL_REMAINING) String[] path,
+			@Nullable String method, @Nullable String roles, @Nullable String authorities) {
+		List<String> granted = new ArrayList<>();
+		for (String role : StringUtils.tokenizeToStringArray(roles, ",")) {
+			granted.add(role.startsWith("ROLE_") ? role : "ROLE_" + role);
+		}
+		granted.addAll(List.of(StringUtils.tokenizeToStringArray(authorities, ",")));
+		String httpMethod = StringUtils.hasText(method) ? method.toUpperCase() : "GET";
+		return this.inspector.simulate(httpMethod, "/" + String.join("/", path), granted);
 	}
 
 	/**
