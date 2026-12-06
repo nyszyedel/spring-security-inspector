@@ -3,7 +3,7 @@
 [![Build](https://github.com/nyszyedel/spring-security-inspector/actions/workflows/build.yml/badge.svg)](https://github.com/nyszyedel/spring-security-inspector/actions/workflows/build.yml)
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
 
-**See which `SecurityFilterChain` handles a request, and what filters it runs.**
+**See which `SecurityFilterChain` handles a request, what filters it runs, and whether a user gets in.**
 
 Once an application has more than one `SecurityFilterChain`, questions like these come up all the time:
 
@@ -13,7 +13,8 @@ Once an application has more than one `SecurityFilterChain`, questions like thes
 
 Spring Security only answers them in `DEBUG` logs, one request at a time. This library adds an Actuator
 endpoint that shows **all chains in the order the `FilterChainProxy` tries them**, together with their
-request matchers and filters.
+request matchers and filters, and **simulates a request** to tell you which chain handles it and whether a
+given user is allowed.
 
 ## Example
 
@@ -70,6 +71,42 @@ SecurityFilterChain defaultChain(HttpSecurity http) throws Exception {
 
 Chains registered through `WebSecurityCustomizer#ignoring()` show up too, with `"beanName": null` and no filters.
 
+## Simulate a request
+
+Append the request path to the endpoint, and optionally the HTTP method and the user's roles or authorities:
+
+```
+GET /actuator/securityfilterchains/api/admin/users?method=DELETE&roles=USER
+```
+
+With an `apiChain` that requires `hasRole("ADMIN")` for `/api/admin/**`:
+
+```json
+{
+  "method": "DELETE",
+  "path": "/api/admin/users",
+  "authorities": ["ROLE_USER"],
+  "chain": {
+    "order": 0,
+    "beanName": "apiChain",
+    "requestMatcher": "PathPattern [/api/**]",
+    "filters": [ "..." ]
+  },
+  "granted": false,
+  "decision": "AuthorityAuthorizationDecision [granted=false, authorities=[ROLE_ADMIN]]"
+}
+```
+
+| Parameter | Default | Description |
+| --- | --- | --- |
+| `method` | `GET` | HTTP method |
+| `roles` | none | Comma-separated roles, `ROLE_` is added if missing |
+| `authorities` | none | Comma-separated authorities used as they are, e.g. `SCOPE_read` |
+
+Without `roles` and `authorities` the request is simulated for an anonymous user. If no chain matches,
+`chain` is `null`. The simulated request only carries method and path, so matchers that check headers,
+parameters or the remote address will not match.
+
 ## Getting started
 
 Requirements: Java 17+, Spring Boot 4 with Spring Security (servlet stack).
@@ -87,7 +124,7 @@ The library is available through [JitPack](https://jitpack.io/#nyszyedel/spring-
 <dependency>
     <groupId>com.github.nyszyedel</groupId>
     <artifactId>spring-security-inspector</artifactId>
-    <version>v0.1.2</version>
+    <version>v0.2.0</version>
 </dependency>
 ```
 
@@ -95,7 +132,7 @@ Gradle:
 
 ```kotlin
 repositories { maven("https://jitpack.io") }
-dependencies { implementation("com.github.nyszyedel:spring-security-inspector:v0.1.2") }
+dependencies { implementation("com.github.nyszyedel:spring-security-inspector:v0.2.0") }
 ```
 
 Expose the endpoint like any other Actuator endpoint:
@@ -121,15 +158,23 @@ void apiChainUsesBasicAuth() {
     assertThat(inspector.describe().get(0).filters())
         .contains(BasicAuthenticationFilter.class.getName());
 }
+
+@Test
+void onlyAdminsCanDeleteUsers() {
+    assertThat(inspector.simulate("DELETE", "/api/admin/users", List.of("ROLE_USER")).granted()).isFalse();
+    assertThat(inspector.simulate("DELETE", "/api/admin/users", List.of("ROLE_ADMIN")).granted()).isTrue();
+}
 ```
 
 ## Roadmap
 
 - [x] Actuator endpoint listing all chains, matchers and filters
+- [x] Request simulator: which chain handles a request, and is the user allowed?
 - [ ] Startup warning for shadowed chains (e.g. `/api/**` registered before `/api/admin/**`)
-- [ ] Test helper: "which chain handles `GET /api/orders`?"
-- [ ] Small web UI to browse chains and filters
-- [ ] Maven Central release
+- [ ] Web UI to browse chains and simulate requests
+- [ ] Inventory of all authorization rules and `@PreAuthorize` methods
+- [ ] Fluent test assertions: `assertThatRequest(delete("/api/admin/users")).isHandledBy("apiChain")`
+- [ ] WebFlux and Spring Boot 3 support, Maven Central release
 
 Ideas and bug reports are welcome in the [issues](https://github.com/nyszyedel/spring-security-inspector/issues).
 
