@@ -1,6 +1,6 @@
 # Spring Security Inspector
 
-[![Build](https://github.com/nik230395/spring-security-inspector/actions/workflows/build.yml/badge.svg)](https://github.com/nik230395/spring-security-inspector/actions/workflows/build.yml)
+[![Build](https://github.com/nyszyedel/spring-security-inspector/actions/workflows/build.yml/badge.svg)](https://github.com/nyszyedel/spring-security-inspector/actions/workflows/build.yml)
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
 
 **See which `SecurityFilterChain` handles a request, and what filters it runs.**
@@ -74,7 +74,7 @@ Chains registered through `WebSecurityCustomizer#ignoring()` show up too, with `
 
 Requirements: Java 17+, Spring Boot 4 with Spring Security (servlet stack).
 
-The library is available through [JitPack](https://jitpack.io/#nik230395/spring-security-inspector):
+The library is available through [JitPack](https://jitpack.io/#nyszyedel/spring-security-inspector):
 
 ```xml
 <repositories>
@@ -85,9 +85,9 @@ The library is available through [JitPack](https://jitpack.io/#nik230395/spring-
 </repositories>
 
 <dependency>
-    <groupId>com.github.nik230395</groupId>
+    <groupId>com.github.nyszyedel</groupId>
     <artifactId>spring-security-inspector</artifactId>
-    <version>v0.1.0</version>
+    <version>v0.1.1</version>
 </dependency>
 ```
 
@@ -95,7 +95,7 @@ Gradle:
 
 ```kotlin
 repositories { maven("https://jitpack.io") }
-dependencies { implementation("com.github.nik230395:spring-security-inspector:v0.1.0") }
+dependencies { implementation("com.github.nyszyedel:spring-security-inspector:v0.1.1") }
 ```
 
 Expose the endpoint like any other Actuator endpoint:
@@ -131,7 +131,7 @@ void apiChainUsesBasicAuth() {
 - [ ] Small web UI to browse chains and filters
 - [ ] Maven Central release
 
-Ideas and bug reports are welcome in the [issues](https://github.com/nik230395/spring-security-inspector/issues).
+Ideas and bug reports are welcome in the [issues](https://github.com/nyszyedel/spring-security-inspector/issues).
 
 ## Building
 

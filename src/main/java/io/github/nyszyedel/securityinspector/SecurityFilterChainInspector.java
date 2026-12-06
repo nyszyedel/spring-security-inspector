@@ -1,4 +1,4 @@
-package io.github.nik230395.securityinspector;
+package io.github.nyszyedel.securityinspector;
 
 import java.util.ArrayList;
 import java.util.List;

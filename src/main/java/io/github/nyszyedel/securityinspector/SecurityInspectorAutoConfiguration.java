@@ -1,4 +1,4 @@
-package io.github.nik230395.securityinspector;
+package io.github.nyszyedel.securityinspector;
 
 import org.springframework.beans.factory.ListableBeanFactory;
 import org.springframework.boot.actuate.autoconfigure.endpoint.condition.ConditionalOnAvailableEndpoint;
