@@ -76,6 +76,37 @@ public class SecurityFilterChainInspector {
 		return new SecurityRequestSimulation(method, path, authorities, null, null, null);
 	}
 
+	/**
+	 * Finds request patterns of chains that never receive requests because an earlier chain matches them first,
+	 * for example {@code /api/admin/**} registered after {@code /api/**}.
+	 * <p>
+	 * Each path pattern is checked with sample requests, so only chains matched by path patterns are covered.
+	 * Spring Security itself already rejects a second chain for any request.
+	 * @return shadowed patterns in chain order; empty if every chain can be reached
+	 */
+	public List<ShadowedSecurityFilterChain> shadowedChains() {
+		List<SecurityFilterChain> chains = filterChains();
+		Map<String, SecurityFilterChain> chainBeans = this.beanFactory.getBeansOfType(SecurityFilterChain.class);
+		List<ShadowedSecurityFilterChain> shadowed = new ArrayList<>();
+		for (int i = 1; i < chains.size(); i++) {
+			if (!(chains.get(i) instanceof DefaultSecurityFilterChain chain)) {
+				continue;
+			}
+			for (RequestPatterns.RequestPattern pattern : RequestPatterns.of(chain.getRequestMatcher())) {
+				List<HttpServletRequest> requests = pattern.requests().stream().filter(chain::matches).toList();
+				for (int j = 0; j < i && !requests.isEmpty(); j++) {
+					SecurityFilterChain earlier = chains.get(j);
+					if (requests.stream().allMatch(earlier::matches)) {
+						shadowed.add(new ShadowedSecurityFilterChain(describe(i, chain, chainBeans), pattern.label(),
+								describe(j, earlier, chainBeans)));
+						break;
+					}
+				}
+			}
+		}
+		return shadowed;
+	}
+
 	private List<SecurityFilterChain> filterChains() {
 		if (!this.beanFactory.containsBean(FILTER_CHAIN_PROXY_BEAN_NAME)) {
 			return List.of();

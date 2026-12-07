@@ -4,6 +4,7 @@ import org.springframework.beans.factory.ListableBeanFactory;
 import org.springframework.boot.actuate.autoconfigure.endpoint.condition.ConditionalOnAvailableEndpoint;
 import org.springframework.boot.actuate.endpoint.annotation.Endpoint;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnBooleanProperty;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
@@ -12,8 +13,8 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.security.web.FilterChainProxy;
 
 /**
- * Registers the {@link SecurityFilterChainInspector} and, when Actuator is present, the
- * {@link SecurityFilterChainsEndpoint}.
+ * Registers the {@link SecurityFilterChainInspector}, a startup warning for shadowed chains and, when Actuator is
+ * present, the {@link SecurityFilterChainsEndpoint}.
  */
 @AutoConfiguration
 @ConditionalOnClass(FilterChainProxy.class)
@@ -24,6 +25,12 @@ public class SecurityInspectorAutoConfiguration {
 	@ConditionalOnMissingBean
 	public SecurityFilterChainInspector securityFilterChainInspector(ListableBeanFactory beanFactory) {
 		return new SecurityFilterChainInspector(beanFactory);
+	}
+
+	@Bean
+	@ConditionalOnBooleanProperty(name = "security-inspector.warn-shadowed-chains", matchIfMissing = true)
+	ShadowedChainsLogger shadowedChainsLogger(SecurityFilterChainInspector inspector) {
+		return new ShadowedChainsLogger(inspector);
 	}
 
 	@Configuration(proxyBeanMethods = false)
