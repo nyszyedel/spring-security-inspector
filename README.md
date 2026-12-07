@@ -3,7 +3,8 @@
 [![Build](https://github.com/nyszyedel/spring-security-inspector/actions/workflows/build.yml/badge.svg)](https://github.com/nyszyedel/spring-security-inspector/actions/workflows/build.yml)
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
 
-**See which `SecurityFilterChain` handles a request, what filters it runs, and whether a user gets in.**
+**See which `SecurityFilterChain` handles a request, what filters it runs, whether a user gets in, and which
+chains are never reached.**
 
 Once an application has more than one `SecurityFilterChain`, questions like these come up all the time:
 
@@ -65,7 +66,8 @@ SecurityFilterChain defaultChain(HttpSecurity http) throws Exception {
       "requestMatcher": "any request",
       "filters": [ "..." ]
     }
-  ]
+  ],
+  "shadowed": []
 }
 ```
 
@@ -107,6 +109,44 @@ Without `roles` and `authorities` the request is simulated for an anonymous user
 `chain` is `null`. The simulated request only carries method and path, so matchers that check headers,
 parameters or the remote address will not match.
 
+## Shadowed chains
+
+Chains are tried in order and the first match wins. A specific chain registered after a broader one never sees a
+request:
+
+```java
+@Bean
+@Order(1)
+SecurityFilterChain apiChain(HttpSecurity http) throws Exception {
+    return http.securityMatcher(PathPatternRequestMatcher.pathPattern("/api/**"))
+        .authorizeHttpRequests((requests) -> requests.anyRequest().authenticated())
+        .build();
+}
+
+@Bean
+@Order(2)
+SecurityFilterChain adminChain(HttpSecurity http) throws Exception {
+    return http.securityMatcher(PathPatternRequestMatcher.pathPattern("/api/admin/**"))
+        .authorizeHttpRequests((requests) -> requests.anyRequest().hasRole("ADMIN"))
+        .build();
+}
+```
+
+Spring Security starts without complaint, and every `/api/admin/**` request only needs to be authenticated.
+The inspector logs a warning once the application is ready:
+
+```
+WARN  SecurityFilterChain 'adminChain' never handles /api/admin/**: 'apiChain' (order 0, PathPattern [/api/**])
+      is tried first and matches the same requests. Give 'adminChain' a lower @Order.
+```
+
+The same findings are listed under `shadowed` in the endpoint response. Detection works on path patterns
+(`PathPatternRequestMatcher`, also inside `OrRequestMatcher`) and respects HTTP methods. Turn the warning off with:
+
+```properties
+security-inspector.warn-shadowed-chains=false
+```
+
 ## Getting started
 
 Requirements: Java 17+, Spring Boot 4 with Spring Security (servlet stack).
@@ -124,7 +164,7 @@ The library is available through [JitPack](https://jitpack.io/#nyszyedel/spring-
 <dependency>
     <groupId>com.github.nyszyedel</groupId>
     <artifactId>spring-security-inspector</artifactId>
-    <version>v0.2.0</version>
+    <version>v0.3.0</version>
 </dependency>
 ```
 
@@ -132,7 +172,7 @@ Gradle:
 
 ```kotlin
 repositories { maven("https://jitpack.io") }
-dependencies { implementation("com.github.nyszyedel:spring-security-inspector:v0.2.0") }
+dependencies { implementation("com.github.nyszyedel:spring-security-inspector:v0.3.0") }
 ```
 
 Expose the endpoint like any other Actuator endpoint:
@@ -164,13 +204,18 @@ void onlyAdminsCanDeleteUsers() {
     assertThat(inspector.simulate("DELETE", "/api/admin/users", List.of("ROLE_USER")).granted()).isFalse();
     assertThat(inspector.simulate("DELETE", "/api/admin/users", List.of("ROLE_ADMIN")).granted()).isTrue();
 }
+
+@Test
+void everyChainIsReachable() {
+    assertThat(inspector.shadowedChains()).isEmpty();
+}
 ```
 
 ## Roadmap
 
 - [x] Actuator endpoint listing all chains, matchers and filters
 - [x] Request simulator: which chain handles a request, and is the user allowed?
-- [ ] Startup warning for shadowed chains (e.g. `/api/**` registered before `/api/admin/**`)
+- [x] Startup warning for shadowed chains (e.g. `/api/**` registered before `/api/admin/**`)
 - [ ] Web UI to browse chains and simulate requests
 - [ ] Inventory of all authorization rules and `@PreAuthorize` methods
 - [ ] Fluent test assertions: `assertThatRequest(delete("/api/admin/users")).isHandledBy("apiChain")`
