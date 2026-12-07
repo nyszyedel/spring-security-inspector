@@ -14,7 +14,7 @@ import org.springframework.security.web.FilterChainProxy;
 
 /**
  * Registers the {@link SecurityFilterChainInspector}, a startup warning for shadowed chains and, when Actuator is
- * present, the {@link SecurityFilterChainsEndpoint}.
+ * present, the {@link SecurityFilterChainsEndpoint} and the {@link SecurityInspectorUiEndpoint}.
  */
 @AutoConfiguration
 @ConditionalOnClass(FilterChainProxy.class)
@@ -42,6 +42,13 @@ public class SecurityInspectorAutoConfiguration {
 		@ConditionalOnAvailableEndpoint
 		public SecurityFilterChainsEndpoint securityFilterChainsEndpoint(SecurityFilterChainInspector inspector) {
 			return new SecurityFilterChainsEndpoint(inspector);
+		}
+
+		@Bean
+		@ConditionalOnMissingBean
+		@ConditionalOnAvailableEndpoint
+		public SecurityInspectorUiEndpoint securityInspectorUiEndpoint() {
+			return new SecurityInspectorUiEndpoint();
 		}
 
 	}

@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spring Security Inspector</title>
+<style>
+	:root {
+		--bg: #f6f8fa; --panel: #ffffff; --border: #d0d7de; --text: #1f2328; --muted: #656d76;
+		--accent: #0969da; --ok: #1a7f37; --ok-bg: #dafbe1; --bad: #cf222e; --bad-bg: #ffebe9;
+		--warn: #9a6700; --warn-bg: #fff8c5; --code: #eff2f5;
+		--mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+	}
+	@media (prefers-color-scheme: dark) {
+		:root {
+			--bg: #0d1117; --panel: #161b22; --border: #30363d; --text: #e6edf3; --muted: #8d96a0;
+			--accent: #4493f8; --ok: #3fb950; --ok-bg: #12261e; --bad: #f85149; --bad-bg: #2d1214;
+			--warn: #d29922; --warn-bg: #2b2111; --code: #1f242c;
+		}
+	}
+	* { box-sizing: border-box; }
+	body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+	main { max-width: 960px; margin: 0 auto; padding: 32px 20px 64px; }
+	h1 { font-size: 22px; margin: 0 0 4px; }
+	h2 { font-size: 15px; margin: 32px 0 12px; }
+	.muted { color: var(--muted); }
+	code, .mono { font-family: var(--mono); font-size: 13px; }
+	.panel { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 16px; }
+	form { display: grid; grid-template-columns: 110px 1fr; gap: 10px 12px; align-items: center; }
+	label { color: var(--muted); }
+	input, select, button { font: inherit; padding: 6px 10px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg); color: var(--text); }
+	input { font-family: var(--mono); font-size: 13px; }
+	button { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; cursor: pointer; justify-self: start; }
+	.result { margin-top: 16px; padding: 12px 14px; border-radius: 6px; border: 1px solid var(--border); }
+	.result.granted { background: var(--ok-bg); border-color: var(--ok); }
+	.result.denied { background: var(--bad-bg); border-color: var(--bad); }
+	.result .decision { margin-top: 6px; word-break: break-word; }
+	.badge { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; border: 1px solid currentColor; }
+	.badge.granted { color: var(--ok); }
+	.badge.denied { color: var(--bad); }
+	.badge.neutral { color: var(--muted); }
+	.badge.warn { color: var(--warn); }
+	.warning { background: var(--warn-bg); border: 1px solid var(--warn); border-radius: 6px; padding: 10px 14px; margin-bottom: 8px; }
+	.chain { margin-bottom: 10px; transition: border-color .2s, box-shadow .2s; }
+	.chain.matched { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+	.chain-head { display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; }
+	.order { font-family: var(--mono); color: var(--muted); min-width: 24px; }
+	.name { font-weight: 600; }
+	.matcher { background: var(--code); padding: 1px 6px; border-radius: 4px; }
+	details { margin-top: 8px; }
+	summary { cursor: pointer; color: var(--muted); }
+	ol { margin: 6px 0 0; padding-left: 28px; }
+	li { font-family: var(--mono); font-size: 13px; }
+	.error { color: var(--bad); }
+</style>
+</head>
+<body>
+<main>
+	<h1>Spring Security Inspector</h1>
+	<div class="muted" id="summary">Loading filter chains...</div>
+
+	<h2>Simulate a request</h2>
+	<div class="panel">
+		<form id="simulate">
+			<label for="method">Method</label>
+			<select id="method">
+				<option>GET</option><option>POST</option><option>PUT</option><option>PATCH</option><option>DELETE</option>
+			</select>
+			<label for="path">Path</label>
+			<input id="path" placeholder="/api/orders" required>
+			<label for="roles">Roles</label>
+			<input id="roles" placeholder="USER, ADMIN (empty for an anonymous user)">
+			<label for="authorities">Authorities</label>
+			<input id="authorities" placeholder="SCOPE_read">
+			<span></span>
+			<button type="submit">Simulate</button>
+		</form>
+		<div id="result" hidden></div>
+	</div>
+
+	<div id="shadowed"></div>
+
+	<h2>Filter chains <span class="muted">in the order they are tried</span></h2>
+	<div id="chains"></div>
+</main>
+<script>
+	const endpoint = 'securityfilterchains';
+
+	function element(tag, className, text) {
+		const node = document.createElement(tag);
+		if (className) node.className = className;
+		if (text !== undefined) node.textContent = text;
+		return node;
+	}
+
+	function chainName(chain) {
+		return chain.beanName || 'chain ' + chain.order;
+	}
+
+	function shortName(className) {
+		return className.substring(className.lastIndexOf('.') + 1);
+	}
+
+	function renderChain(chain, shadowedPatterns) {
+		const panel = element('div', 'panel chain');
+		panel.dataset.order = chain.order;
+		const head = element('div', 'chain-head');
+		head.append(element('span', 'order', '#' + chain.order));
+		head.append(element('span', 'name', chain.beanName || '(no bean name)'));
+		head.append(element('code', 'matcher', chain.requestMatcher));
+		for (const pattern of shadowedPatterns) {
+			head.append(element('span', 'badge warn', 'shadowed: ' + pattern));
+		}
+		panel.append(head);
+		if (chain.filters.length === 0) {
+			panel.append(element('div', 'muted', 'No filters, requests bypass Spring Security.'));
+		}
+		else {
+			const details = element('details');
+			details.append(element('summary', null, chain.filters.length + ' filters'));
+			const list = element('ol');
+			for (const filter of chain.filters) {
+				const item = element('li', null, shortName(filter));
+				item.title = filter;
+				list.append(item);
+			}
+			details.append(list);
+			panel.append(details);
+		}
+		return panel;
+	}
+
+	function renderShadowed(shadowed) {
+		const container = document.getElementById('shadowed');
+		if (shadowed.length === 0) return;
+		container.append(element('h2', null, 'Shadowed chains'));
+		for (const entry of shadowed) {
+			const warning = element('div', 'warning');
+			warning.append(element('strong', null, chainName(entry.chain)));
+			warning.append(document.createTextNode(' never handles '));
+			warning.append(element('code', null, entry.pattern));
+			warning.append(document.createTextNode(': '));
+			warning.append(element('strong', null, chainName(entry.shadowedBy)));
+			warning.append(document.createTextNode(' (#' + entry.shadowedBy.order + ') is tried first and matches the same requests. Give '
+				+ chainName(entry.chain) + ' a lower @Order.'));
+			container.append(warning);
+		}
+	}
+
+	async function load() {
+		const summary = document.getElementById('summary');
+		try {
+			const response = await fetch(endpoint, { headers: { Accept: 'application/json' } });
+			if (!response.ok) throw new Error('HTTP ' + response.status);
+			const report = await response.json();
+			const chains = document.getElementById('chains');
+			for (const chain of report.chains) {
+				const patterns = report.shadowed.filter((entry) => entry.chain.order === chain.order).map((entry) => entry.pattern);
+				chains.append(renderChain(chain, patterns));
+			}
+			renderShadowed(report.shadowed);
+			summary.textContent = report.chains.length + ' filter chains, ' + report.shadowed.length + ' shadowed';
+		}
+		catch (error) {
+			summary.className = 'error';
+			summary.textContent = 'Could not load /' + endpoint + ' (' + error.message
+				+ '). Expose it with management.endpoints.web.exposure.include=securityfilterchains,securityinspector';
+		}
+	}
+
+	function renderResult(simulation) {
+		const result = document.getElementById('result');
+		result.hidden = false;
+		result.replaceChildren();
+		document.querySelectorAll('.chain').forEach((chain) => chain.classList.remove('matched'));
+
+		const line = element('div');
+		if (simulation.chain === null) {
+			result.className = 'result';
+			line.append(element('span', 'badge neutral', 'NO CHAIN'));
+			line.append(document.createTextNode(' No filter chain matches, Spring Security does not handle this request.'));
+			result.append(line);
+			return;
+		}
+		const matched = document.querySelector('.chain[data-order="' + simulation.chain.order + '"]');
+		if (matched) {
+			matched.classList.add('matched');
+			matched.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+		}
+		if (simulation.granted === null) {
+			result.className = 'result';
+			line.append(element('span', 'badge neutral', 'NO AUTHORIZATION'));
+		}
+		else {
+			result.className = 'result ' + (simulation.granted ? 'granted' : 'denied');
+			line.append(element('span', 'badge ' + (simulation.granted ? 'granted' : 'denied'), simulation.granted ? 'GRANTED' : 'DENIED'));
+		}
+		line.append(document.createTextNode(' ' + simulation.method + ' ' + simulation.path + ' is handled by '));
+		line.append(element('strong', null, chainName(simulation.chain)));
+		line.append(document.createTextNode(' (#' + simulation.chain.order + ')'
+			+ (simulation.authorities.length ? ' for ' + simulation.authorities.join(', ') : ' for an anonymous user')));
+		result.append(line);
+		if (simulation.decision) {
+			result.append(element('div', 'decision mono', simulation.decision));
+		}
+		else if (simulation.granted === null) {
+			result.append(element('div', 'decision muted', 'The chain has no AuthorizationFilter, so no authorization rules are checked.'));
+		}
+	}
+
+	document.getElementById('simulate').addEventListener('submit', async (event) => {
+		event.preventDefault();
+		const path = document.getElementById('path').value.trim();
+		const query = new URLSearchParams({ method: document.getElementById('method').value });
+		for (const name of ['roles', 'authorities']) {
+			const value = document.getElementById(name).value.trim();
+			if (value) query.set(name, value);
+		}
+		const segments = path.split('/').filter((segment) => segment).map(encodeURIComponent).join('/');
+		if (!segments) {
+			renderError('Enter a path below /, for example /api/orders.');
+			return;
+		}
+		try {
+			const response = await fetch(endpoint + '/' + segments + '?' + query, { headers: { Accept: 'application/json' } });
+			if (!response.ok) throw new Error('HTTP ' + response.status);
+			renderResult(await response.json());
+		}
+		catch (error) {
+			renderError('Simulation failed: ' + error.message);
+		}
+	});
+
+	function renderError(message) {
+		const result = document.getElementById('result');
+		result.hidden = false;
+		result.className = 'result denied';
+		result.textContent = message;
+	}
+
+	load();
+</script>
+</body>
+</html>
