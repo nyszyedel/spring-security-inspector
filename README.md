@@ -22,6 +22,8 @@ given user is allowed.
 Open `/actuator/securityinspector` in the browser to see all chains in order, the shadowed ones highlighted, and
 simulate requests with a form. The matching chain is marked and the result shows whether the user gets in.
 
+![Web UI: a simulated request is granted because adminChain is shadowed by apiChain](docs/ui.gif)
+
 ```properties
 management.endpoints.web.exposure.include=securityfilterchains,securityinspector
 ```
