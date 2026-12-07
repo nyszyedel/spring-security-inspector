@@ -92,6 +92,16 @@ class SecurityInspectorAutoConfigurationTests {
 				.containsExactly("apiChain", "defaultChain"));
 	}
 
+	@Test
+	void webPageIsCreatedOnlyWhenExposed() {
+		this.contextRunner.withUserConfiguration(TwoChainsConfiguration.class)
+			.run((context) -> assertThat(context).doesNotHaveBean(SecurityInspectorUiEndpoint.class));
+		this.contextRunner.withUserConfiguration(TwoChainsConfiguration.class)
+			.withPropertyValues("management.endpoints.web.exposure.include=securityinspector")
+			.run((context) -> assertThat(context.getBean(SecurityInspectorUiEndpoint.class).page())
+				.contains("<title>Spring Security Inspector</title>"));
+	}
+
 	@Configuration(proxyBeanMethods = false)
 	@EnableWebSecurity
 	static class TwoChainsConfiguration {

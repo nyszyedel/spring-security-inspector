@@ -1,0 +1,64 @@
+package io.github.nyszyedel.securityinspector.demo;
+
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.context.annotation.Bean;
+import org.springframework.core.annotation.Order;
+import org.springframework.http.HttpMethod;
+import org.springframework.security.config.Customizer;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configuration.WebSecurityCustomizer;
+import org.springframework.security.web.SecurityFilterChain;
+
+import static org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher.pathPattern;
+
+/**
+ * Runs an application with a shadowed chain to try the web page at
+ * {@code http://localhost:8080/actuator/securityinspector}.
+ */
+@SpringBootApplication
+class DemoApplication {
+
+	public static void main(String[] args) {
+		SpringApplication application = new SpringApplication(DemoApplication.class);
+		application.setDefaultProperties(java.util.Map.of("management.endpoints.web.exposure.include",
+				"securityfilterchains,securityinspector"));
+		application.run(args);
+	}
+
+	@Bean
+	WebSecurityCustomizer ignoreAssets() {
+		return (web) -> web.ignoring().requestMatchers(pathPattern("/assets/**"));
+	}
+
+	@Bean
+	@Order(1)
+	SecurityFilterChain apiChain(HttpSecurity http) throws Exception {
+		return http.securityMatcher(pathPattern("/api/**"))
+			.authorizeHttpRequests((requests) -> requests
+				.requestMatchers(pathPattern(HttpMethod.GET, "/api/products")).permitAll()
+				.anyRequest().authenticated())
+			.httpBasic(Customizer.withDefaults())
+			.build();
+	}
+
+	@Bean
+	@Order(2)
+	SecurityFilterChain adminChain(HttpSecurity http) throws Exception {
+		return http.securityMatcher(pathPattern("/api/admin/**"))
+			.authorizeHttpRequests((requests) -> requests.anyRequest().hasRole("ADMIN"))
+			.httpBasic(Customizer.withDefaults())
+			.build();
+	}
+
+	@Bean
+	@Order(3)
+	SecurityFilterChain defaultChain(HttpSecurity http) throws Exception {
+		return http.authorizeHttpRequests((requests) -> requests
+				.requestMatchers(pathPattern("/actuator/**")).permitAll()
+				.anyRequest().authenticated())
+			.formLogin(Customizer.withDefaults())
+			.build();
+	}
+
+}

@@ -13,7 +13,7 @@ import org.springframework.boot.test.web.server.LocalServerPort;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-		properties = "management.endpoints.web.exposure.include=securityfilterchains")
+		properties = "management.endpoints.web.exposure.include=securityfilterchains,securityinspector")
 class SecurityFilterChainsEndpointHttpTests {
 
 	private static final HttpClient client = HttpClient.newHttpClient();
@@ -37,6 +37,21 @@ class SecurityFilterChainsEndpointHttpTests {
 			.contains("\"authorities\":[\"ROLE_USER\"]")
 			.contains("\"beanName\":\"apiChain\"")
 			.contains("\"granted\":false");
+	}
+
+	@Test
+	void servesWebPage() throws Exception {
+		HttpResponse<String> response = client.send(
+				HttpRequest.newBuilder(URI.create("http://localhost:" + this.port + "/actuator/securityinspector"))
+					.header("Accept", "text/html")
+					.build(),
+				HttpResponse.BodyHandlers.ofString());
+
+		assertThat(response.statusCode()).isEqualTo(200);
+		assertThat(response.headers().firstValue("Content-Type")).hasValueSatisfying(
+				(contentType) -> assertThat(contentType).startsWith("text/html"));
+		assertThat(response.body()).contains("<title>Spring Security Inspector</title>")
+			.contains("const endpoint = 'securityfilterchains';");
 	}
 
 	private String get(String path) throws Exception {
