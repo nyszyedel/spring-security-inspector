@@ -17,6 +17,19 @@ endpoint that shows **all chains in the order the `FilterChainProxy` tries them*
 request matchers and filters, and **simulates a request** to tell you which chain handles it and whether a
 given user is allowed.
 
+## Web UI
+
+Open `/actuator/securityinspector` in the browser to see all chains in order, the shadowed ones highlighted, and
+simulate requests with a form. The matching chain is marked and the result shows whether the user gets in.
+
+```properties
+management.endpoints.web.exposure.include=securityfilterchains,securityinspector
+```
+
+The page is a single HTML file served by Actuator, so it sits behind the same security as your other
+Actuator endpoints and needs no extra dependencies. It reads its data from `securityfilterchains`, which
+has to be exposed as well.
+
 ## Example
 
 ```java
@@ -164,7 +177,7 @@ The library is available through [JitPack](https://jitpack.io/#nyszyedel/spring-
 <dependency>
     <groupId>com.github.nyszyedel</groupId>
     <artifactId>spring-security-inspector</artifactId>
-    <version>v0.3.0</version>
+    <version>v0.4.0</version>
 </dependency>
 ```
 
@@ -172,13 +185,13 @@ Gradle:
 
 ```kotlin
 repositories { maven("https://jitpack.io") }
-dependencies { implementation("com.github.nyszyedel:spring-security-inspector:v0.3.0") }
+dependencies { implementation("com.github.nyszyedel:spring-security-inspector:v0.4.0") }
 ```
 
 Expose the endpoint like any other Actuator endpoint:
 
 ```properties
-management.endpoints.web.exposure.include=health,securityfilterchains
+management.endpoints.web.exposure.include=health,securityfilterchains,securityinspector
 ```
 
 The endpoint describes your security setup, so secure it the same way you secure other sensitive Actuator
@@ -216,7 +229,7 @@ void everyChainIsReachable() {
 - [x] Actuator endpoint listing all chains, matchers and filters
 - [x] Request simulator: which chain handles a request, and is the user allowed?
 - [x] Startup warning for shadowed chains (e.g. `/api/**` registered before `/api/admin/**`)
-- [ ] Web UI to browse chains and simulate requests
+- [x] Web UI to browse chains and simulate requests
 - [ ] Inventory of all authorization rules and `@PreAuthorize` methods
 - [ ] Fluent test assertions: `assertThatRequest(delete("/api/admin/users")).isHandledBy("apiChain")`
 - [ ] WebFlux and Spring Boot 3 support, Maven Central release
@@ -228,6 +241,9 @@ Ideas and bug reports are welcome in the [issues](https://github.com/nyszyedel/s
 ```bash
 mvn verify
 ```
+
+To try the web UI, run `io.github.nyszyedel.securityinspector.demo.DemoApplication` from the test sources
+and open http://localhost:8080/actuator/securityinspector. It contains a shadowed chain on purpose.
 
 ## License
 
