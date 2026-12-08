@@ -5,6 +5,7 @@ import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -25,33 +26,58 @@ import org.springframework.util.ReflectionUtils;
  */
 final class SecuredMethods {
 
-	private static final Set<String> ANNOTATIONS = Set.of("org.springframework.security.access.prepost.PreAuthorize",
-			"org.springframework.security.access.prepost.PostAuthorize",
-			"org.springframework.security.access.prepost.PreFilter",
-			"org.springframework.security.access.prepost.PostFilter",
-			"org.springframework.security.access.annotation.Secured", "jakarta.annotation.security.RolesAllowed",
-			"jakarta.annotation.security.PermitAll", "jakarta.annotation.security.DenyAll");
+	private static final String CONFIGURATION_PACKAGE = "org.springframework.security.config.annotation.method.configuration.";
+
+	private static final String PRE_POST = CONFIGURATION_PACKAGE + "PrePostMethodSecurityConfiguration";
+
+	private static final String SECURED = CONFIGURATION_PACKAGE + "SecuredMethodSecurityConfiguration";
+
+	private static final String JSR_250 = CONFIGURATION_PACKAGE + "Jsr250MethodSecurityConfiguration";
+
+	private static final String GLOBAL = CONFIGURATION_PACKAGE + "GlobalMethodSecurityConfiguration";
+
+	private static final Map<String, String> CONFIGURATION_BY_ANNOTATION = Map.of(
+			"org.springframework.security.access.prepost.PreAuthorize", PRE_POST,
+			"org.springframework.security.access.prepost.PostAuthorize", PRE_POST,
+			"org.springframework.security.access.prepost.PreFilter", PRE_POST,
+			"org.springframework.security.access.prepost.PostFilter", PRE_POST,
+			"org.springframework.security.access.annotation.Secured", SECURED,
+			"jakarta.annotation.security.RolesAllowed", JSR_250, "jakarta.annotation.security.PermitAll", JSR_250,
+			"jakarta.annotation.security.DenyAll", JSR_250);
 
 	private SecuredMethods() {
 	}
 
 	static List<SecuredMethodDescription> of(ListableBeanFactory beanFactory) {
-		List<SecuredMethodDescription> methods = new ArrayList<>();
+		Map<String, Class<?>> types = new LinkedHashMap<>();
 		for (String beanName : beanFactory.getBeanDefinitionNames()) {
 			Class<?> type = beanFactory.getType(beanName, false);
-			if (type == null || type.getName().startsWith("org.springframework.")) {
+			if (type != null) {
+				types.put(beanName, ClassUtils.getUserClass(type));
+			}
+		}
+		Set<String> enabled = enabledConfigurations(types.values());
+		List<SecuredMethodDescription> methods = new ArrayList<>();
+		for (Map.Entry<String, Class<?>> bean : types.entrySet()) {
+			String beanName = bean.getKey();
+			Class<?> userClass = bean.getValue();
+			if (userClass.getName().startsWith("org.springframework.")) {
 				continue;
 			}
-			Class<?> userClass = ClassUtils.getUserClass(type);
-			List<String> classAnnotations = annotations(userClass);
+			Map<String, String> classAnnotations = annotations(userClass);
 			for (Method method : ReflectionUtils.getUniqueDeclaredMethods(userClass, SecuredMethods::isCandidate)) {
-				List<String> annotations = annotations(method);
+				Map<String, String> annotations = annotations(method);
 				if (annotations.isEmpty() && Modifier.isPublic(method.getModifiers())) {
 					annotations = classAnnotations;
 				}
 				if (!annotations.isEmpty()) {
+					List<String> ignored = annotations.entrySet()
+						.stream()
+						.filter((entry) -> !enabled.contains(CONFIGURATION_BY_ANNOTATION.get(entry.getKey())))
+						.map(Map.Entry::getValue)
+						.toList();
 					methods.add(new SecuredMethodDescription(beanName, userClass.getName(), signature(method),
-							annotations));
+							List.copyOf(annotations.values()), ignored));
 				}
 			}
 		}
@@ -60,17 +86,25 @@ final class SecuredMethods {
 		return methods;
 	}
 
+	private static Set<String> enabledConfigurations(Collection<Class<?>> types) {
+		Set<String> names = types.stream().map(Class::getName).collect(Collectors.toSet());
+		if (names.contains(GLOBAL)) {
+			return Set.copyOf(CONFIGURATION_BY_ANNOTATION.values());
+		}
+		return names;
+	}
+
 	private static boolean isCandidate(Method method) {
 		return method.getDeclaringClass() != Object.class && !method.isSynthetic() && !method.isBridge();
 	}
 
-	private static List<String> annotations(AnnotatedElement element) {
+	private static Map<String, String> annotations(AnnotatedElement element) {
 		Map<String, String> nearest = new LinkedHashMap<>();
 		MergedAnnotations.from(element, SearchStrategy.TYPE_HIERARCHY)
 			.stream()
-			.filter((annotation) -> ANNOTATIONS.contains(annotation.getType().getName()))
+			.filter((annotation) -> CONFIGURATION_BY_ANNOTATION.containsKey(annotation.getType().getName()))
 			.forEach((annotation) -> nearest.putIfAbsent(annotation.getType().getName(), describe(annotation)));
-		return List.copyOf(nearest.values());
+		return nearest;
 	}
 
 	private static String describe(MergedAnnotation<?> annotation) {

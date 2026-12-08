@@ -13,8 +13,9 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.security.web.FilterChainProxy;
 
 /**
- * Registers the {@link SecurityFilterChainInspector}, a startup warning for shadowed chains and, when Actuator is
- * present, the {@link SecurityFilterChainsEndpoint} and the {@link SecurityInspectorUiEndpoint}.
+ * Registers the {@link SecurityFilterChainInspector}, startup warnings for shadowed chains and ignored method
+ * security annotations and, when Actuator is present, the {@link SecurityFilterChainsEndpoint} and the
+ * {@link SecurityInspectorUiEndpoint}.
  */
 @AutoConfiguration
 @ConditionalOnClass(FilterChainProxy.class)
@@ -31,6 +32,12 @@ public class SecurityInspectorAutoConfiguration {
 	@ConditionalOnBooleanProperty(name = "security-inspector.warn-shadowed-chains", matchIfMissing = true)
 	ShadowedChainsLogger shadowedChainsLogger(SecurityFilterChainInspector inspector) {
 		return new ShadowedChainsLogger(inspector);
+	}
+
+	@Bean
+	@ConditionalOnBooleanProperty(name = "security-inspector.warn-ignored-method-security", matchIfMissing = true)
+	IgnoredMethodSecurityLogger ignoredMethodSecurityLogger(SecurityFilterChainInspector inspector) {
+		return new IgnoredMethodSecurityLogger(inspector);
 	}
 
 	@Configuration(proxyBeanMethods = false)

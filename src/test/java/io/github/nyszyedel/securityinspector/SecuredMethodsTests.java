@@ -7,9 +7,13 @@ import java.util.List;
 import jakarta.annotation.security.PermitAll;
 import jakarta.annotation.security.RolesAllowed;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 
 import org.springframework.boot.autoconfigure.AutoConfigurations;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.boot.test.context.runner.WebApplicationContextRunner;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.access.annotation.Secured;
@@ -19,7 +23,9 @@ import org.springframework.security.config.annotation.method.configuration.Enabl
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
+import static org.mockito.Mockito.mock;
 
+@ExtendWith(OutputCaptureExtension.class)
 class SecuredMethodsTests {
 
 	private final WebApplicationContextRunner contextRunner = new WebApplicationContextRunner()
@@ -65,6 +71,49 @@ class SecuredMethodsTests {
 				.satisfies((method) -> assertThat(method.annotations())
 					.containsExactly("@PreAuthorize(\"hasRole('ADMIN')\")"));
 		});
+	}
+
+	@Test
+	void annotationsAreIgnoredWithoutMethodSecurity() {
+		assertThat(method("userService", "delete(Long)").ignoredAnnotations())
+			.containsExactly("@PreAuthorize(\"hasRole('ADMIN')\")");
+	}
+
+	@Test
+	void securedAndJsr250AnnotationsNeedToBeEnabledSeparately() {
+		this.contextRunner.withUserConfiguration(PrePostOnlyConfiguration.class).run((context) -> {
+			List<SecuredMethodDescription> methods = context.getBean(SecurityFilterChainInspector.class)
+				.securedMethods();
+			assertThat(methods).filteredOn((method) -> !method.ignoredAnnotations().isEmpty())
+				.extracting(SecuredMethodDescription::method)
+				.containsExactly("daily()", "export(String, int)", "promote(Long)");
+		});
+	}
+
+	@Test
+	void nothingIsIgnoredWhenAllMethodSecurityIsEnabled() {
+		this.contextRunner.withUserConfiguration(MethodSecurityConfiguration.class)
+			.run((context) -> assertThat(context.getBean(SecurityFilterChainInspector.class).securedMethods())
+				.allSatisfy((method) -> assertThat(method.ignoredAnnotations()).isEmpty()));
+	}
+
+	@Test
+	void logsWarningForIgnoredAnnotationsWhenApplicationIsReady(CapturedOutput output) {
+		this.contextRunner.withUserConfiguration(PrePostOnlyConfiguration.class).run((context) -> {
+			context.publishEvent(mock(ApplicationReadyEvent.class));
+
+			assertThat(output).contains("@Secured({\"ROLE_ADMIN\", \"ROLE_HR\"}) on userService.promote(Long) is not "
+					+ "checked. Add @EnableMethodSecurity(securedEnabled = true) to a configuration class.")
+				.contains("@RolesAllowed({\"ANALYST\"}) on reportService.export(String, int) is not checked. "
+					+ "Add @EnableMethodSecurity(jsr250Enabled = true)")
+				.doesNotContain("userService.delete(Long)");
+		});
+	}
+
+	@Test
+	void ignoredAnnotationWarningCanBeDisabled() {
+		this.contextRunner.withPropertyValues("security-inspector.warn-ignored-method-security=false")
+			.run((context) -> assertThat(context).doesNotHaveBean(IgnoredMethodSecurityLogger.class));
 	}
 
 	@Test
@@ -163,6 +212,12 @@ class SecuredMethodsTests {
 	@Configuration(proxyBeanMethods = false)
 	@EnableMethodSecurity(securedEnabled = true, jsr250Enabled = true)
 	static class MethodSecurityConfiguration {
+
+	}
+
+	@Configuration(proxyBeanMethods = false)
+	@EnableMethodSecurity
+	static class PrePostOnlyConfiguration {
 
 	}
 
