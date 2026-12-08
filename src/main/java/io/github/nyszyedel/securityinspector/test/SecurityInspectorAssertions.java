@@ -1,5 +1,6 @@
 package io.github.nyszyedel.securityinspector.test;
 
+import io.github.nyszyedel.securityinspector.SecurityFilterChainInspector;
 import io.github.nyszyedel.securityinspector.SecurityRequestSimulation;
 
 /**
@@ -9,6 +10,14 @@ import io.github.nyszyedel.securityinspector.SecurityRequestSimulation;
 public final class SecurityInspectorAssertions {
 
 	private SecurityInspectorAssertions() {
+	}
+
+	/**
+	 * @param inspector the inspector bean of the application under test
+	 * @return assertions for the application's filter chains
+	 */
+	public static SecurityFilterChainInspectorAssert assertThat(SecurityFilterChainInspector inspector) {
+		return new SecurityFilterChainInspectorAssert(inspector);
 	}
 
 	/**
