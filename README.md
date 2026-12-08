@@ -226,6 +226,52 @@ void everyChainIsReachable() {
 }
 ```
 
+## Testing
+
+Keep the security setup from breaking unnoticed with AssertJ assertions. They need `assertj-core` on the test
+classpath, which `spring-boot-starter-test` already brings:
+
+```java
+import static io.github.nyszyedel.securityinspector.test.SecurityInspectorAssertions.assertThat;
+
+@SpringBootTest
+class SecurityRulesTests {
+
+    @Autowired
+    SecurityFilterChainInspector inspector;
+
+    @Test
+    void chainsAreTriedInTheRightOrder() {
+        assertThat(inspector).hasNoShadowedChains()
+            .hasChainsInOrder("adminChain", "apiChain", "defaultChain");
+    }
+
+    @Test
+    void onlyAdminsCanDeleteUsers() {
+        assertThat(inspector).request("DELETE", "/api/admin/users").isDenied();
+        assertThat(inspector).request("DELETE", "/api/admin/users").withRoles("USER").isDenied();
+        assertThat(inspector).request("DELETE", "/api/admin/users")
+            .withRoles("ADMIN")
+            .isHandledBy("adminChain")
+            .isGranted();
+    }
+
+    @Test
+    void readScopeCanListOrders() {
+        assertThat(inspector).request("GET", "/api/orders").withAuthorities("SCOPE_read").isGranted();
+    }
+
+}
+```
+
+Requests are simulated, nothing is sent and no controller runs. The user is anonymous unless roles or
+authorities are given, and `withRoles` adds the `ROLE_` prefix. A failing assertion says what happened instead:
+
+```
+Expected DELETE /api/admin/users for a user with [ROLE_USER] to be denied but 'apiChain' (order 0) grants it:
+AuthorizationDecision [granted=true]
+```
+
 ## Roadmap
 
 - [x] Actuator endpoint listing all chains, matchers and filters
@@ -233,7 +279,7 @@ void everyChainIsReachable() {
 - [x] Startup warning for shadowed chains (e.g. `/api/**` registered before `/api/admin/**`)
 - [x] Web UI to browse chains and simulate requests
 - [ ] Inventory of all authorization rules and `@PreAuthorize` methods
-- [ ] Fluent test assertions: `assertThatRequest(delete("/api/admin/users")).isHandledBy("apiChain")`
+- [x] Fluent test assertions: `assertThat(inspector).request("DELETE", "/api/admin/users").isDenied()`
 - [ ] WebFlux and Spring Boot 3 support, Maven Central release
 
 Ideas and bug reports are welcome in the [issues](https://github.com/nyszyedel/spring-security-inspector/issues).
