@@ -2,6 +2,7 @@ package io.github.nyszyedel.securityinspector.test;
 
 import io.github.nyszyedel.securityinspector.SecurityFilterChainInspector;
 import io.github.nyszyedel.securityinspector.SecurityInspectorAutoConfiguration;
+import org.assertj.core.api.ThrowingConsumer;
 import org.junit.jupiter.api.Test;
 
 import org.springframework.boot.autoconfigure.AutoConfigurations;
@@ -37,6 +38,48 @@ class SecurityFilterChainInspectorAssertTests {
 				.withMessageContaining("- SecurityFilterChain 'adminChain' never handles /api/admin/**"));
 	}
 
+	@Test
+	void anonymousRequestIsDenied() {
+		inspect((inspector) -> assertThat(inspector).request("GET", "/api/orders").isHandledBy("apiChain").isDenied());
+	}
+
+	@Test
+	void rolesGetPrefix() {
+		inspect((inspector) -> {
+			assertThat(inspector).request("delete", "/api/admin/users").withRoles("USER").isDenied();
+			assertThat(inspector).request("DELETE", "/api/admin/users")
+				.withRoles("ROLE_ADMIN")
+				.isHandledBy("adminChain")
+				.isGranted();
+		});
+	}
+
+	@Test
+	void authoritiesAreUsedAsGiven() {
+		inspect((inspector) -> assertThat(inspector).request("DELETE", "/api/admin/users")
+			.withAuthorities("SCOPE_read")
+			.withRoles("ADMIN")
+			.isGranted());
+	}
+
+	@Test
+	void requestOutsideAllChainsIsNotHandled() {
+		inspect((inspector) -> assertThat(inspector).request("GET", "/home").isNotHandled());
+	}
+
+	@Test
+	void failureNamesRequestAndUser() {
+		inspect((inspector) -> assertThatExceptionOfType(AssertionError.class)
+			.isThrownBy(() -> assertThat(inspector).request("DELETE", "/api/admin/users").withRoles("USER").isGranted())
+			.withMessageStartingWith("Expected DELETE /api/admin/users for a user with [ROLE_USER] to be granted "
+					+ "but 'adminChain' (order 0) denies it"));
+	}
+
+	private void inspect(ThrowingConsumer<SecurityFilterChainInspector> assertions) {
+		this.contextRunner.withUserConfiguration(RightOrderConfiguration.class)
+			.run((context) -> assertions.accept(context.getBean(SecurityFilterChainInspector.class)));
+	}
+
 	private static SecurityFilterChain chain(HttpSecurity http, String pattern) throws Exception {
 		return http.securityMatcher(pathPattern(pattern))
 			.authorizeHttpRequests((requests) -> requests.anyRequest().authenticated())
@@ -68,7 +111,9 @@ class SecurityFilterChainInspectorAssertTests {
 		@Bean
 		@Order(1)
 		SecurityFilterChain adminChain(HttpSecurity http) throws Exception {
-			return chain(http, "/api/admin/**");
+			return http.securityMatcher(pathPattern("/api/admin/**"))
+				.authorizeHttpRequests((requests) -> requests.anyRequest().hasRole("ADMIN"))
+				.build();
 		}
 
 		@Bean

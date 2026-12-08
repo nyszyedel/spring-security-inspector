@@ -33,4 +33,15 @@ public class SecurityFilterChainInspectorAssert
 		return this;
 	}
 
+	/**
+	 * Starts assertions for a request, made by an anonymous user unless roles or authorities are added.
+	 * @param method HTTP method, for example {@code DELETE}
+	 * @param path request path without context path, for example {@code /api/admin/users}
+	 * @return assertions for the request
+	 */
+	public SecurityRequestAssert request(String method, String path) {
+		isNotNull();
+		return new SecurityRequestAssert(this.actual, method.toUpperCase(), path, List.of());
+	}
+
 }
