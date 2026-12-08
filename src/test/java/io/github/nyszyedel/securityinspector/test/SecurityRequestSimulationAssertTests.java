@@ -12,10 +12,10 @@ import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 class SecurityRequestSimulationAssertTests {
 
 	private static final SecurityFilterChainDescription API_CHAIN = new SecurityFilterChainDescription(0, "apiChain",
-			"PathPattern [/api/**]", List.of());
+			"PathPattern [/api/**]", List.of(), List.of());
 
 	private static final SecurityFilterChainDescription IGNORED_CHAIN = new SecurityFilterChainDescription(0, null,
-			"PathPattern [/assets/**]", List.of());
+			"PathPattern [/assets/**]", List.of(), List.of());
 
 	@Test
 	void passesForGrantedRequestOfExpectedChain() {

@@ -10,6 +10,9 @@ import java.util.List;
  *                 (for example chains created by {@code WebSecurityCustomizer#ignoring()})
  * @param requestMatcher description of the request matcher that selects this chain
  * @param filters fully qualified class names of the filters, in invocation order
+ * @param authorizationRules rules of the chain's {@code authorizeHttpRequests}, in the order they are checked;
+ *                           empty if the chain has none
  */
-public record SecurityFilterChainDescription(int order, String beanName, String requestMatcher, List<String> filters) {
+public record SecurityFilterChainDescription(int order, String beanName, String requestMatcher, List<String> filters,
+		List<AuthorizationRuleDescription> authorizationRules) {
 }

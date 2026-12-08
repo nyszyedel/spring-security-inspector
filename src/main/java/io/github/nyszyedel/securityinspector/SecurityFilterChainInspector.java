@@ -118,7 +118,16 @@ public class SecurityFilterChainInspector {
 	private static SecurityFilterChainDescription describe(int order, SecurityFilterChain chain,
 			Map<String, SecurityFilterChain> chainBeans) {
 		return new SecurityFilterChainDescription(order, beanName(chain, chainBeans), requestMatcher(chain),
-				filterNames(chain));
+				filterNames(chain), authorizationRules(chain));
+	}
+
+	private static List<AuthorizationRuleDescription> authorizationRules(SecurityFilterChain chain) {
+		for (Filter filter : chain.getFilters()) {
+			if (filter instanceof AuthorizationFilter authorizationFilter) {
+				return AuthorizationRules.of(authorizationFilter.getAuthorizationManager());
+			}
+		}
+		return List.of();
 	}
 
 	private static AuthorizationResult authorize(SecurityFilterChain chain, HttpServletRequest request,
