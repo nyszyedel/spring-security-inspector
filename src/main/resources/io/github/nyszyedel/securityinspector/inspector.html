@@ -51,6 +51,11 @@
 	summary { cursor: pointer; color: var(--muted); }
 	ol { margin: 6px 0 0; padding-left: 28px; }
 	li { font-family: var(--mono); font-size: 13px; }
+	.rules { width: 100%; margin-top: 10px; border-collapse: collapse; font-family: var(--mono); font-size: 13px; }
+	.rules td { padding: 4px 8px; border-top: 1px solid var(--border); vertical-align: top; word-break: break-word; }
+	.rules td:first-child { width: 55%; }
+	.rules .permit { color: var(--ok); }
+	.rules .deny { color: var(--bad); }
 	.error { color: var(--bad); }
 </style>
 </head>
@@ -112,6 +117,9 @@
 			head.append(element('span', 'badge warn', 'shadowed: ' + pattern));
 		}
 		panel.append(head);
+		if (chain.authorizationRules.length > 0) {
+			panel.append(renderRules(chain.authorizationRules));
+		}
 		if (chain.filters.length === 0) {
 			panel.append(element('div', 'muted', 'No filters, requests bypass Spring Security.'));
 		}
@@ -128,6 +136,18 @@
 			panel.append(details);
 		}
 		return panel;
+	}
+
+	function renderRules(rules) {
+		const table = element('table', 'rules');
+		for (const rule of rules) {
+			const row = element('tr');
+			row.append(element('td', null, rule.requestMatcher));
+			const access = rule.access === 'permitAll' ? 'permit' : rule.access === 'denyAll' ? 'deny' : null;
+			row.append(element('td', access, rule.access));
+			table.append(row);
+		}
+		return table;
 	}
 
 	function renderShadowed(shadowed) {
