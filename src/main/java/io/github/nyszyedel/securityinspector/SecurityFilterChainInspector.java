@@ -107,6 +107,17 @@ public class SecurityFilterChainInspector {
 		return shadowed;
 	}
 
+	/**
+	 * Finds bean methods guarded by {@code @PreAuthorize}, {@code @PostAuthorize}, {@code @PreFilter},
+	 * {@code @PostFilter}, {@code @Secured}, {@code @RolesAllowed}, {@code @PermitAll} or {@code @DenyAll}.
+	 * <p>
+	 * Beans are inspected by type without creating them. Spring's own beans are skipped.
+	 * @return secured methods sorted by bean name and method
+	 */
+	public List<SecuredMethodDescription> securedMethods() {
+		return SecuredMethods.of(this.beanFactory);
+	}
+
 	private List<SecurityFilterChain> filterChains() {
 		if (!this.beanFactory.containsBean(FILTER_CHAIN_PROXY_BEAN_NAME)) {
 			return List.of();
