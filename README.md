@@ -19,8 +19,8 @@ given user is allowed.
 
 ## Web UI
 
-Open `/actuator/securityinspector` in the browser to see all chains in order, the shadowed ones highlighted, and
-simulate requests with a form. The matching chain is marked and the result shows whether the user gets in.
+Open `/actuator/securityinspector` in the browser to see all chains in order with their authorization rules, the
+shadowed ones highlighted, the methods secured by annotations, and simulate requests with a form. The matching chain is marked and the result shows whether the user gets in.
 
 ![Web UI: a simulated request is granted because adminChain is shadowed by apiChain](docs/ui.gif)
 
@@ -60,6 +60,9 @@ SecurityFilterChain defaultChain(HttpSecurity http) throws Exception {
       "order": 0,
       "beanName": "apiChain",
       "requestMatcher": "PathPattern [/api/**]",
+      "authorizationRules": [
+        { "requestMatcher": "any request", "access": "authenticated" }
+      ],
       "filters": [
         "org.springframework.security.web.session.DisableEncodeUrlFilter",
         "org.springframework.security.web.context.request.async.WebAsyncManagerIntegrationFilter",
@@ -79,10 +82,14 @@ SecurityFilterChain defaultChain(HttpSecurity http) throws Exception {
       "order": 1,
       "beanName": "defaultChain",
       "requestMatcher": "any request",
+      "authorizationRules": [
+        { "requestMatcher": "any request", "access": "permitAll" }
+      ],
       "filters": [ "..." ]
     }
   ],
-  "shadowed": []
+  "shadowed": [],
+  "securedMethods": []
 }
 ```
 
@@ -160,6 +167,66 @@ The same findings are listed under `shadowed` in the endpoint response. Detectio
 
 ```properties
 security-inspector.warn-shadowed-chains=false
+```
+
+## Authorization rules
+
+Every chain lists its `authorizeHttpRequests` rules under `authorizationRules`, in the order they are checked:
+
+```json
+"authorizationRules": [
+  { "requestMatcher": "PathPattern [GET /api/products]", "access": "permitAll" },
+  { "requestMatcher": "PathPattern [/api/admin/**]", "access": "hasRole('ADMIN')" },
+  { "requestMatcher": "any request", "access": "authenticated" }
+]
+```
+
+`access` reads like the configuration: `permitAll`, `denyAll`, `hasRole('ADMIN')`, `hasAnyAuthority('SCOPE_read',
+'SCOPE_write')`, `authenticated`, `fullyAuthenticated`, `rememberMe`, `anonymous` or the SpEL expression of
+`WebExpressionAuthorizationManager`. Custom `AuthorizationManager`s show their class name.
+
+## Secured methods
+
+`securedMethods` lists every bean method guarded by `@PreAuthorize`, `@PostAuthorize`, `@PreFilter`, `@PostFilter`,
+`@Secured`, `@RolesAllowed`, `@PermitAll` or `@DenyAll`, including annotations on the class and composed
+annotations such as a custom `@IsAdmin`:
+
+```json
+"securedMethods": [
+  {
+    "beanName": "orderService",
+    "className": "com.example.OrderService",
+    "method": "cancel(Long)",
+    "annotations": ["@PreAuthorize(\"hasRole('ADMIN')\")"],
+    "ignoredAnnotations": []
+  },
+  {
+    "beanName": "orderService",
+    "className": "com.example.OrderService",
+    "method": "refund(Long)",
+    "annotations": ["@Secured({\"ROLE_SUPPORT\"})"],
+    "ignoredAnnotations": ["@Secured({\"ROLE_SUPPORT\"})"]
+  }
+]
+```
+
+Beans are inspected by type, so none is created early. In tests the same list is available from
+`inspector.securedMethods()`.
+
+Annotations only work when the matching method security is enabled: `@EnableMethodSecurity` for the pre and post
+annotations, plus `securedEnabled = true` for `@Secured` and `jsr250Enabled = true` for `@RolesAllowed`,
+`@PermitAll` and `@DenyAll`. Without it they are silently ignored and the method is open to everyone. The inspector
+lists those under `ignoredAnnotations`, marks them in the web UI and logs a warning once the application is ready:
+
+```
+WARN  @Secured({"ROLE_SUPPORT"}) on orderService.refund(Long) is not checked.
+      Add @EnableMethodSecurity(securedEnabled = true) to a configuration class.
+```
+
+Turn the warning off with:
+
+```properties
+security-inspector.warn-ignored-method-security=false
 ```
 
 ## Getting started
@@ -278,7 +345,7 @@ AuthorizationDecision [granted=true]
 - [x] Request simulator: which chain handles a request, and is the user allowed?
 - [x] Startup warning for shadowed chains (e.g. `/api/**` registered before `/api/admin/**`)
 - [x] Web UI to browse chains and simulate requests
-- [ ] Inventory of all authorization rules and `@PreAuthorize` methods
+- [x] Inventory of all authorization rules and `@PreAuthorize` methods, with a warning for ignored annotations
 - [x] Fluent test assertions: `assertThat(inspector).request("DELETE", "/api/admin/users").isDenied()`
 - [ ] WebFlux and Spring Boot 3 support, Maven Central release
 
