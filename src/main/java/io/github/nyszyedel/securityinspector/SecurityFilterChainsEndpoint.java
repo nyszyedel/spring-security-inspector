@@ -29,7 +29,8 @@ public class SecurityFilterChainsEndpoint {
 
 	@ReadOperation
 	public SecurityFilterChainsReport securityFilterChains() {
-		return new SecurityFilterChainsReport(this.inspector.describe(), this.inspector.shadowedChains());
+		return new SecurityFilterChainsReport(this.inspector.describe(), this.inspector.shadowedChains(),
+				this.inspector.securedMethods());
 	}
 
 	/**
@@ -56,9 +57,10 @@ public class SecurityFilterChainsEndpoint {
 	 *
 	 * @param chains filter chains in the order they are tried
 	 * @param shadowed request patterns that never reach their chain because an earlier chain matches them
+	 * @param securedMethods bean methods guarded by method security annotations
 	 */
 	public record SecurityFilterChainsReport(List<SecurityFilterChainDescription> chains,
-			List<ShadowedSecurityFilterChain> shadowed) {
+			List<ShadowedSecurityFilterChain> shadowed, List<SecuredMethodDescription> securedMethods) {
 	}
 
 }

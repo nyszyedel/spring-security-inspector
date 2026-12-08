@@ -67,6 +67,14 @@ class SecuredMethodsTests {
 		});
 	}
 
+	@Test
+	void endpointReportsSecuredMethods() {
+		this.contextRunner.withPropertyValues("management.endpoints.web.exposure.include=securityfilterchains")
+			.run((context) -> assertThat(
+					context.getBean(SecurityFilterChainsEndpoint.class).securityFilterChains().securedMethods())
+				.hasSize(6));
+	}
+
 	private List<SecuredMethodDescription> securedMethods() {
 		Object[] result = new Object[1];
 		this.contextRunner
