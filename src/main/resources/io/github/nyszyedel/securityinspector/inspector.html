@@ -87,6 +87,8 @@
 
 	<h2>Filter chains <span class="muted">in the order they are tried</span></h2>
 	<div id="chains"></div>
+
+	<div id="methods"></div>
 </main>
 <script>
 	const endpoint = 'securityfilterchains';
@@ -150,6 +152,24 @@
 		return table;
 	}
 
+	function renderSecuredMethods(methods) {
+		if (methods.length === 0) return;
+		const container = document.getElementById('methods');
+		container.append(element('h2', null, 'Secured methods'));
+		const panel = element('div', 'panel');
+		const table = element('table', 'rules');
+		for (const method of methods) {
+			const row = element('tr');
+			const name = element('td', null, method.beanName + '.' + method.method);
+			name.title = method.className;
+			row.append(name);
+			row.append(element('td', null, method.annotations.join(' ')));
+			table.append(row);
+		}
+		panel.append(table);
+		container.append(panel);
+	}
+
 	function renderShadowed(shadowed) {
 		const container = document.getElementById('shadowed');
 		if (shadowed.length === 0) return;
@@ -179,7 +199,9 @@
 				chains.append(renderChain(chain, patterns));
 			}
 			renderShadowed(report.shadowed);
-			summary.textContent = report.chains.length + ' filter chains, ' + report.shadowed.length + ' shadowed';
+			renderSecuredMethods(report.securedMethods);
+			summary.textContent = report.chains.length + ' filter chains, ' + report.shadowed.length + ' shadowed, '
+				+ report.securedMethods.length + ' secured methods';
 		}
 		catch (error) {
 			summary.className = 'error';

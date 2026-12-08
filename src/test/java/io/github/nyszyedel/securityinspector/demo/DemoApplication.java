@@ -5,7 +5,9 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.context.annotation.Bean;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpMethod;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.config.Customizer;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.WebSecurityCustomizer;
 import org.springframework.security.web.SecurityFilterChain;
@@ -17,6 +19,7 @@ import static org.springframework.security.web.servlet.util.matcher.PathPatternR
  * {@code http://localhost:8080/actuator/securityinspector}.
  */
 @SpringBootApplication
+@EnableMethodSecurity
 class DemoApplication {
 
 	public static void main(String[] args) {
@@ -24,6 +27,11 @@ class DemoApplication {
 		application.setDefaultProperties(java.util.Map.of("management.endpoints.web.exposure.include",
 				"securityfilterchains,securityinspector"));
 		application.run(args);
+	}
+
+	@Bean
+	OrderService orderService() {
+		return new OrderService();
 	}
 
 	@Bean
@@ -59,6 +67,18 @@ class DemoApplication {
 				.anyRequest().authenticated())
 			.formLogin(Customizer.withDefaults())
 			.build();
+	}
+
+	static class OrderService {
+
+		@PreAuthorize("hasRole('ADMIN')")
+		public void cancel(Long id) {
+		}
+
+		@PreAuthorize("isAuthenticated()")
+		public void place(String product, int quantity) {
+		}
+
 	}
 
 }
