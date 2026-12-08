@@ -179,7 +179,7 @@ The library is available through [JitPack](https://jitpack.io/#nyszyedel/spring-
 <dependency>
     <groupId>com.github.nyszyedel</groupId>
     <artifactId>spring-security-inspector</artifactId>
-    <version>v0.4.0</version>
+    <version>v0.5.0</version>
 </dependency>
 ```
 
@@ -187,7 +187,7 @@ Gradle:
 
 ```kotlin
 repositories { maven("https://jitpack.io") }
-dependencies { implementation("com.github.nyszyedel:spring-security-inspector:v0.4.0") }
+dependencies { implementation("com.github.nyszyedel:spring-security-inspector:v0.5.0") }
 ```
 
 Expose the endpoint like any other Actuator endpoint:
