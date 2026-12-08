@@ -12,6 +12,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.config.annotation.web.configuration.WebSecurityCustomizer;
 import org.springframework.security.web.SecurityFilterChain;
 
 import static io.github.nyszyedel.securityinspector.test.SecurityInspectorAssertions.assertThat;
@@ -36,6 +37,26 @@ class SecurityFilterChainInspectorAssertTests {
 				.isThrownBy(() -> assertThat(context.getBean(SecurityFilterChainInspector.class)).hasNoShadowedChains())
 				.withMessageStartingWith("Expected no shadowed chains but found:")
 				.withMessageContaining("- SecurityFilterChain 'adminChain' never handles /api/admin/**"));
+	}
+
+	@Test
+	void passesForChainsInOrder() {
+		inspect((inspector) -> assertThat(inspector).hasChainsInOrder("adminChain", "apiChain"));
+	}
+
+	@Test
+	void ignoresChainsThatAreNotBeans() {
+		this.contextRunner.withUserConfiguration(RightOrderConfiguration.class, IgnoringConfiguration.class)
+			.run((context) -> assertThat(context.getBean(SecurityFilterChainInspector.class))
+				.hasChainsInOrder("adminChain", "apiChain"));
+	}
+
+	@Test
+	void showsActualOrderWhenOrderDiffers() {
+		inspect((inspector) -> assertThatExceptionOfType(AssertionError.class)
+			.isThrownBy(() -> assertThat(inspector).hasChainsInOrder("apiChain", "adminChain"))
+			.withMessage("Expected chains in order [apiChain, adminChain] but they are tried in order "
+					+ "[adminChain, apiChain]"));
 	}
 
 	@Test
@@ -84,6 +105,16 @@ class SecurityFilterChainInspectorAssertTests {
 		return http.securityMatcher(pathPattern(pattern))
 			.authorizeHttpRequests((requests) -> requests.anyRequest().authenticated())
 			.build();
+	}
+
+	@Configuration(proxyBeanMethods = false)
+	static class IgnoringConfiguration {
+
+		@Bean
+		WebSecurityCustomizer ignoreAssets() {
+			return (web) -> web.ignoring().requestMatchers(pathPattern("/assets/**"));
+		}
+
 	}
 
 	@Configuration(proxyBeanMethods = false)
