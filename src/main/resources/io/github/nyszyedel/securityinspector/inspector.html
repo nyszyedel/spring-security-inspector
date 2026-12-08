@@ -156,6 +156,11 @@
 		if (methods.length === 0) return;
 		const container = document.getElementById('methods');
 		container.append(element('h2', null, 'Secured methods'));
+		if (methods.some((method) => method.ignoredAnnotations.length > 0)) {
+			container.append(element('div', 'warning', 'Annotations marked "not checked" have no effect because method '
+				+ 'security is not enabled for them. Add @EnableMethodSecurity, with securedEnabled = true for @Secured '
+				+ 'and jsr250Enabled = true for @RolesAllowed, @PermitAll and @DenyAll.'));
+		}
 		const panel = element('div', 'panel');
 		const table = element('table', 'rules');
 		for (const method of methods) {
@@ -163,7 +168,15 @@
 			const name = element('td', null, method.beanName + '.' + method.method);
 			name.title = method.className;
 			row.append(name);
-			row.append(element('td', null, method.annotations.join(' ')));
+			const cell = element('td');
+			for (const annotation of method.annotations) {
+				const line = element('div', null, annotation + ' ');
+				if (method.ignoredAnnotations.includes(annotation)) {
+					line.append(element('span', 'badge warn', 'not checked'));
+				}
+				cell.append(line);
+			}
+			row.append(cell);
 			table.append(row);
 		}
 		panel.append(table);

@@ -5,6 +5,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.context.annotation.Bean;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpMethod;
+import org.springframework.security.access.annotation.Secured;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
@@ -77,6 +78,10 @@ class DemoApplication {
 
 		@PreAuthorize("isAuthenticated()")
 		public void place(String product, int quantity) {
+		}
+
+		@Secured("ROLE_SUPPORT")
+		public void refund(Long id) {
 		}
 
 	}
