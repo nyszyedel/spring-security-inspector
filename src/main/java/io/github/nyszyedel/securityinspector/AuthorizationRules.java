@@ -12,6 +12,7 @@ import org.springframework.expression.Expression;
 import org.springframework.security.authorization.AuthenticatedAuthorizationManager;
 import org.springframework.security.authorization.AuthorityAuthorizationManager;
 import org.springframework.security.authorization.AuthorizationManager;
+import org.springframework.security.authorization.ObservationAuthorizationManager;
 import org.springframework.security.authorization.SingleResultAuthorizationManager;
 import org.springframework.security.web.access.expression.WebExpressionAuthorizationManager;
 import org.springframework.security.web.access.intercept.RequestMatcherDelegatingAuthorizationManager;
@@ -30,6 +31,10 @@ final class AuthorizationRules {
 	}
 
 	static List<AuthorizationRuleDescription> of(AuthorizationManager<?> manager) {
+		if (manager instanceof ObservationAuthorizationManager<?>
+				&& field(manager, "delegate") instanceof AuthorizationManager<?> delegate) {
+			return of(delegate);
+		}
 		if (!(manager instanceof RequestMatcherDelegatingAuthorizationManager)
 				|| !(field(manager, "mappings") instanceof List<?> mappings)) {
 			return List.of();

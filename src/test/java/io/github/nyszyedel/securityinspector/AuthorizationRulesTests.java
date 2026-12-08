@@ -2,6 +2,7 @@ package io.github.nyszyedel.securityinspector;
 
 import java.util.List;
 
+import io.micrometer.observation.ObservationRegistry;
 import org.junit.jupiter.api.Test;
 
 import org.springframework.boot.autoconfigure.AutoConfigurations;
@@ -41,6 +42,15 @@ class AuthorizationRulesTests {
 					rule("PathPattern [/login/**]", "anonymous"),
 					rule("PathPattern [/never/**]", "denyAll"), rule("any request", "authenticated"));
 		});
+	}
+
+	@Test
+	void readsRulesBehindObservation() {
+		this.contextRunner.withUserConfiguration(RulesConfiguration.class)
+			.withBean(ObservationRegistry.class, ObservationRegistry::create)
+			.run((context) -> assertThat(
+					context.getBean(SecurityFilterChainInspector.class).describe().get(0).authorizationRules())
+				.hasSize(12));
 	}
 
 	@Test
