@@ -2,10 +2,7 @@ package io.github.nyszyedel.securityinspector;
 
 import java.util.List;
 
-import jakarta.servlet.http.HttpServletRequest;
 import org.junit.jupiter.api.Test;
-
-import org.springframework.security.web.util.matcher.RequestMatcher;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -36,20 +33,7 @@ class RequestPatternsTests {
 	}
 
 	private static List<String> labels(String description) {
-		RequestMatcher matcher = new RequestMatcher() {
-
-			@Override
-			public boolean matches(HttpServletRequest request) {
-				return false;
-			}
-
-			@Override
-			public String toString() {
-				return description;
-			}
-
-		};
-		return RequestPatterns.of(matcher).stream().map(RequestPatterns.RequestPattern::label).toList();
+		return RequestPatterns.of(description).stream().map(RequestPatterns.RequestPattern::label).toList();
 	}
 
 }

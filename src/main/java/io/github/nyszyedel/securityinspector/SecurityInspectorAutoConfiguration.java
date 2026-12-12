@@ -25,7 +25,7 @@ public class SecurityInspectorAutoConfiguration {
 	@Bean
 	@ConditionalOnMissingBean
 	public SecurityFilterChainInspector securityFilterChainInspector(ListableBeanFactory beanFactory) {
-		return new SecurityFilterChainInspector(beanFactory);
+		return new ServletSecurityFilterChainInspector(beanFactory);
 	}
 
 	@Bean

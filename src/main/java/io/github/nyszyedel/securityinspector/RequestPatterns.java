@@ -1,19 +1,13 @@
 package io.github.nyszyedel.securityinspector;
 
-import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-import jakarta.servlet.ServletContext;
-import jakarta.servlet.http.HttpServletRequest;
-
-import org.springframework.security.web.util.matcher.RequestMatcher;
-
 /**
- * Turns the path patterns of a {@link RequestMatcher} into sample requests.
+ * Turns the path patterns of a request matcher into sample requests.
  * <p>
  * Patterns are read from the {@code toString()} of {@code PathPatternRequestMatcher} and, on Spring Security 6,
  * {@code MvcRequestMatcher} and {@code AntPathRequestMatcher}, which also covers patterns combined with
@@ -31,8 +25,7 @@ final class RequestPatterns {
 	private RequestPatterns() {
 	}
 
-	static List<RequestPattern> of(RequestMatcher matcher) {
-		String description = String.valueOf(matcher);
+	static List<RequestPattern> of(String description) {
 		Map<String, RequestPattern> patterns = new LinkedHashMap<>();
 		Matcher pathPattern = PATH_PATTERN.matcher(description);
 		while (pathPattern.find()) {
@@ -60,18 +53,12 @@ final class RequestPatterns {
 			.replace("?", "x");
 	}
 
+	/**
+	 * @param label the pattern as configured, with its HTTP method if it has one
+	 * @param methods HTTP methods to try
+	 * @param paths sample paths that the pattern matches
+	 */
 	record RequestPattern(String label, List<String> methods, List<String> paths) {
-
-		List<HttpServletRequest> requests(ServletContext servletContext) {
-			List<HttpServletRequest> requests = new ArrayList<>();
-			for (String method : this.methods) {
-				for (String path : this.paths) {
-					requests.add(SimulatedRequest.create(method, path, servletContext));
-				}
-			}
-			return requests;
-		}
-
 	}
 
 }
