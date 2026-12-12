@@ -15,6 +15,7 @@ import org.springframework.security.config.annotation.web.configuration.EnableWe
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.expression.WebExpressionAuthorizationManager;
 
+import static io.github.nyszyedel.securityinspector.TestMatchers.pathPattern;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class AuthorizationRulesTests {
@@ -76,27 +77,27 @@ class AuthorizationRulesTests {
 
 		@Bean
 		SecurityFilterChain chain(HttpSecurity http) throws Exception {
-			return http.authorizeHttpRequests((requests) -> requests.requestMatchers("/public/**")
+			return http.authorizeHttpRequests((requests) -> requests.requestMatchers(pathPattern("/public/**"))
 				.permitAll()
-				.requestMatchers(HttpMethod.GET, "/api/products")
+				.requestMatchers(pathPattern(HttpMethod.GET, "/api/products"))
 				.permitAll()
-				.requestMatchers("/admin/**")
+				.requestMatchers(pathPattern("/admin/**"))
 				.hasRole("ADMIN")
-				.requestMatchers("/ops/**")
+				.requestMatchers(pathPattern("/ops/**"))
 				.hasAnyRole("OPS", "SRE")
-				.requestMatchers("/reports/**")
+				.requestMatchers(pathPattern("/reports/**"))
 				.hasAuthority("SCOPE_reports")
-				.requestMatchers("/mixed/**")
+				.requestMatchers(pathPattern("/mixed/**"))
 				.hasAnyAuthority("SCOPE_ops", "ROLE_OPS")
-				.requestMatchers("/local/**")
+				.requestMatchers(pathPattern("/local/**"))
 				.access(new WebExpressionAuthorizationManager("hasIpAddress('127.0.0.1')"))
-				.requestMatchers("/fresh/**")
+				.requestMatchers(pathPattern("/fresh/**"))
 				.fullyAuthenticated()
-				.requestMatchers("/remember/**")
+				.requestMatchers(pathPattern("/remember/**"))
 				.rememberMe()
-				.requestMatchers("/login/**")
+				.requestMatchers(pathPattern("/login/**"))
 				.anonymous()
-				.requestMatchers("/never/**")
+				.requestMatchers(pathPattern("/never/**"))
 				.denyAll()
 				.anyRequest()
 				.authenticated()).build();

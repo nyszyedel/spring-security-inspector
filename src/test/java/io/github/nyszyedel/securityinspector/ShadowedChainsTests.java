@@ -17,6 +17,7 @@ import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.util.matcher.OrRequestMatcher;
 
 import static io.github.nyszyedel.securityinspector.TestMatchers.pathPattern;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -179,7 +180,7 @@ class ShadowedChainsTests {
 		@Bean
 		@Order(2)
 		SecurityFilterChain adminChain(HttpSecurity http) throws Exception {
-			return http.securityMatcher("/api/admin/**", "/admin/**")
+			return http.securityMatcher(new OrRequestMatcher(pathPattern("/api/admin/**"), pathPattern("/admin/**")))
 				.authorizeHttpRequests((requests) -> requests.anyRequest().hasRole("ADMIN"))
 				.build();
 		}
