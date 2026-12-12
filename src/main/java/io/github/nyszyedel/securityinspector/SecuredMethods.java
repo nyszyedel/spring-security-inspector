@@ -36,6 +36,10 @@ final class SecuredMethods {
 
 	private static final String GLOBAL = CONFIGURATION_PACKAGE + "GlobalMethodSecurityConfiguration";
 
+	private static final Set<String> REACTIVE = Set.of(
+			CONFIGURATION_PACKAGE + "ReactiveAuthorizationManagerMethodSecurityConfiguration",
+			CONFIGURATION_PACKAGE + "ReactiveMethodSecurityConfiguration");
+
 	private static final Map<String, String> CONFIGURATION_BY_ANNOTATION = Map.of(
 			"org.springframework.security.access.prepost.PreAuthorize", PRE_POST,
 			"org.springframework.security.access.prepost.PostAuthorize", PRE_POST,
@@ -90,6 +94,9 @@ final class SecuredMethods {
 		Set<String> names = types.stream().map(Class::getName).collect(Collectors.toSet());
 		if (names.contains(GLOBAL)) {
 			return Set.copyOf(CONFIGURATION_BY_ANNOTATION.values());
+		}
+		if (names.stream().anyMatch(REACTIVE::contains)) {
+			names.add(PRE_POST);
 		}
 		return names;
 	}

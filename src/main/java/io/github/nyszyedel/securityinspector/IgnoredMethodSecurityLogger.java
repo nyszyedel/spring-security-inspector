@@ -16,29 +16,36 @@ class IgnoredMethodSecurityLogger implements ApplicationListener<ApplicationRead
 
 	private final SecurityFilterChainInspector inspector;
 
-	IgnoredMethodSecurityLogger(SecurityFilterChainInspector inspector) {
+	private final boolean reactive;
+
+	IgnoredMethodSecurityLogger(SecurityFilterChainInspector inspector, boolean reactive) {
 		this.inspector = inspector;
+		this.reactive = reactive;
 	}
 
 	@Override
 	public void onApplicationEvent(ApplicationReadyEvent event) {
 		for (SecuredMethodDescription method : this.inspector.securedMethods()) {
 			for (String annotation : method.ignoredAnnotations()) {
-				logger.warn(annotation + " on " + method.beanName() + "." + method.method()
-						+ " is not checked. Add " + fix(annotation) + " to a configuration class.");
+				logger.warn(annotation + " on " + method.beanName() + "." + method.method() + " is not checked. "
+						+ advice(annotation, this.reactive));
 			}
 		}
 	}
 
-	static String fix(String annotation) {
+	static String advice(String annotation, boolean reactive) {
+		boolean prePost = annotation.startsWith("@Pre") || annotation.startsWith("@Post");
+		if (reactive) {
+			return prePost ? "Add @EnableReactiveMethodSecurity to a configuration class."
+					: "Reactive method security only checks @PreAuthorize, @PostAuthorize, @PreFilter and @PostFilter.";
+		}
 		if (annotation.startsWith("@Secured")) {
-			return "@EnableMethodSecurity(securedEnabled = true)";
+			return "Add @EnableMethodSecurity(securedEnabled = true) to a configuration class.";
 		}
-		if (annotation.startsWith("@RolesAllowed") || annotation.startsWith("@PermitAll")
-				|| annotation.startsWith("@DenyAll")) {
-			return "@EnableMethodSecurity(jsr250Enabled = true)";
+		if (!prePost) {
+			return "Add @EnableMethodSecurity(jsr250Enabled = true) to a configuration class.";
 		}
-		return "@EnableMethodSecurity";
+		return "Add @EnableMethodSecurity to a configuration class.";
 	}
 
 }

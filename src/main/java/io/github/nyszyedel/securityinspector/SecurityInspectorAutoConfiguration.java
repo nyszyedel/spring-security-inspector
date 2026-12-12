@@ -35,6 +35,12 @@ public class SecurityInspectorAutoConfiguration {
 			return new ServletSecurityFilterChainInspector(beanFactory);
 		}
 
+		@Bean
+		@ConditionalOnBooleanProperty(name = "security-inspector.warn-ignored-method-security", matchIfMissing = true)
+		IgnoredMethodSecurityLogger ignoredMethodSecurityLogger(SecurityFilterChainInspector inspector) {
+			return new IgnoredMethodSecurityLogger(inspector, false);
+		}
+
 	}
 
 	@Configuration(proxyBeanMethods = false)
@@ -48,18 +54,18 @@ public class SecurityInspectorAutoConfiguration {
 			return new ReactiveSecurityFilterChainInspector(beanFactory);
 		}
 
+		@Bean
+		@ConditionalOnBooleanProperty(name = "security-inspector.warn-ignored-method-security", matchIfMissing = true)
+		IgnoredMethodSecurityLogger ignoredMethodSecurityLogger(SecurityFilterChainInspector inspector) {
+			return new IgnoredMethodSecurityLogger(inspector, true);
+		}
+
 	}
 
 	@Bean
 	@ConditionalOnBooleanProperty(name = "security-inspector.warn-shadowed-chains", matchIfMissing = true)
 	ShadowedChainsLogger shadowedChainsLogger(SecurityFilterChainInspector inspector) {
 		return new ShadowedChainsLogger(inspector);
-	}
-
-	@Bean
-	@ConditionalOnBooleanProperty(name = "security-inspector.warn-ignored-method-security", matchIfMissing = true)
-	IgnoredMethodSecurityLogger ignoredMethodSecurityLogger(SecurityFilterChainInspector inspector) {
-		return new IgnoredMethodSecurityLogger(inspector);
 	}
 
 	@Configuration(proxyBeanMethods = false)
