@@ -2,9 +2,6 @@ package io.github.nyszyedel.securityinspector.reactive;
 
 import java.util.List;
 
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-
 import io.github.nyszyedel.securityinspector.AuthorizationRuleDescription;
 import io.github.nyszyedel.securityinspector.ReactiveSecurityFilterChainInspector;
 import io.github.nyszyedel.securityinspector.SecurityFilterChainDescription;
@@ -13,6 +10,8 @@ import io.github.nyszyedel.securityinspector.SecurityFilterChainsEndpoint;
 import io.github.nyszyedel.securityinspector.SecurityInspectorAutoConfiguration;
 import io.github.nyszyedel.securityinspector.SecurityRequestSimulation;
 import io.github.nyszyedel.securityinspector.ShadowedSecurityFilterChain;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.context.event.ApplicationReadyEvent;

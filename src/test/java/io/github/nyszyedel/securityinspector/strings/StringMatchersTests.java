@@ -2,11 +2,10 @@ package io.github.nyszyedel.securityinspector.strings;
 
 import java.util.List;
 
-import org.junit.jupiter.api.Test;
-
 import io.github.nyszyedel.securityinspector.AuthorizationRuleDescription;
 import io.github.nyszyedel.securityinspector.SecurityFilterChainInspector;
 import io.github.nyszyedel.securityinspector.SecurityRequestSimulation;
+import org.junit.jupiter.api.Test;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
