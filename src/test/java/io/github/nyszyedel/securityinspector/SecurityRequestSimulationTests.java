@@ -15,8 +15,8 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.web.SecurityFilterChain;
 
+import static io.github.nyszyedel.securityinspector.TestMatchers.pathPattern;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher.pathPattern;
 
 class SecurityRequestSimulationTests {
 

@@ -17,7 +17,6 @@ import org.springframework.security.config.annotation.web.configuration.WebSecur
 import org.springframework.security.web.FilterChainProxy;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.www.BasicAuthenticationFilter;
-import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -109,7 +108,7 @@ class SecurityInspectorAutoConfigurationTests {
 		@Bean
 		@Order(1)
 		SecurityFilterChain apiChain(HttpSecurity http) throws Exception {
-			return http.securityMatcher(PathPatternRequestMatcher.pathPattern("/api/**"))
+			return http.securityMatcher(TestMatchers.pathPattern("/api/**"))
 				.authorizeHttpRequests((requests) -> requests.anyRequest().authenticated())
 				.httpBasic(Customizer.withDefaults())
 				.build();
@@ -129,7 +128,7 @@ class SecurityInspectorAutoConfigurationTests {
 
 		@Bean
 		WebSecurityCustomizer ignoreStatic() {
-			return (web) -> web.ignoring().requestMatchers(PathPatternRequestMatcher.pathPattern("/static/**"));
+			return (web) -> web.ignoring().requestMatchers(TestMatchers.pathPattern("/static/**"));
 		}
 
 		@Bean
