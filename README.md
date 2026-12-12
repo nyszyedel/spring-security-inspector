@@ -231,7 +231,9 @@ security-inspector.warn-ignored-method-security=false
 
 ## Getting started
 
-Requirements: Java 17+, Spring Boot 4 with Spring Security (servlet stack).
+Requirements: Java 17+, Spring Boot 3.5 or 4 with Spring Security (servlet stack). On Spring Boot 3.5, chains
+configured with plain strings like `securityMatcher("/api/**")` use MVC or Ant matchers, which the inspector
+reads as well.
 
 The library is available through [JitPack](https://jitpack.io/#nyszyedel/spring-security-inspector):
 
