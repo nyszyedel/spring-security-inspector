@@ -1,0 +1,226 @@
+package io.github.nyszyedel.securityinspector.reactive;
+
+import java.util.List;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+
+import io.github.nyszyedel.securityinspector.AuthorizationRuleDescription;
+import io.github.nyszyedel.securityinspector.ReactiveSecurityFilterChainInspector;
+import io.github.nyszyedel.securityinspector.SecurityFilterChainDescription;
+import io.github.nyszyedel.securityinspector.SecurityFilterChainInspector;
+import io.github.nyszyedel.securityinspector.SecurityFilterChainsEndpoint;
+import io.github.nyszyedel.securityinspector.SecurityInspectorAutoConfiguration;
+import io.github.nyszyedel.securityinspector.SecurityRequestSimulation;
+import io.github.nyszyedel.securityinspector.ShadowedSecurityFilterChain;
+
+import org.springframework.boot.autoconfigure.AutoConfigurations;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.boot.test.context.runner.ReactiveWebApplicationContextRunner;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.core.annotation.Order;
+import org.springframework.http.HttpMethod;
+import org.springframework.security.config.Customizer;
+import org.springframework.security.config.annotation.web.reactive.EnableWebFluxSecurity;
+import org.springframework.security.config.web.server.ServerHttpSecurity;
+import org.springframework.security.core.userdetails.MapReactiveUserDetailsService;
+import org.springframework.security.core.userdetails.User;
+import org.springframework.security.web.server.SecurityWebFilterChain;
+import org.springframework.security.web.server.authorization.AuthorizationWebFilter;
+import org.springframework.security.web.server.util.matcher.ServerWebExchangeMatchers;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
+import static org.mockito.Mockito.mock;
+
+@ExtendWith(OutputCaptureExtension.class)
+class ReactiveSecurityFilterChainInspectorTests {
+
+	private final ReactiveWebApplicationContextRunner contextRunner = new ReactiveWebApplicationContextRunner()
+		.withConfiguration(AutoConfigurations.of(SecurityInspectorAutoConfiguration.class));
+
+	@Test
+	void registersReactiveInspector() {
+		this.contextRunner.withUserConfiguration(ApiAndDefaultConfiguration.class)
+			.run((context) -> assertThat(context).getBean(SecurityFilterChainInspector.class)
+				.isInstanceOf(ReactiveSecurityFilterChainInspector.class));
+	}
+
+	@Test
+	void describesChainsInProxyOrder() {
+		this.contextRunner.withUserConfiguration(ApiAndDefaultConfiguration.class).run((context) -> {
+			List<SecurityFilterChainDescription> chains = context.getBean(SecurityFilterChainInspector.class)
+				.describe();
+
+			assertThat(chains).extracting(SecurityFilterChainDescription::order, SecurityFilterChainDescription::beanName,
+					SecurityFilterChainDescription::requestMatcher)
+				.containsExactly(tuple(0, "apiChain", "PathPattern [/api/**]"),
+						tuple(1, "defaultChain", "any request"));
+			assertThat(chains.get(0).filters()).contains(AuthorizationWebFilter.class.getName());
+		});
+	}
+
+	@Test
+	void describesAuthorizationRules() {
+		this.contextRunner.withUserConfiguration(ApiAndDefaultConfiguration.class).run((context) -> {
+			List<AuthorizationRuleDescription> rules = context.getBean(SecurityFilterChainInspector.class)
+				.describe()
+				.get(0)
+				.authorizationRules();
+
+			assertThat(rules).extracting(AuthorizationRuleDescription::requestMatcher, AuthorizationRuleDescription::access)
+				.containsExactly(tuple("PathPattern [GET /api/products]", "permitAll"),
+						tuple("PathPattern [/api/admin/**]", "hasRole('ADMIN')"),
+						tuple("PathPattern [/api/ops/**]", "hasAnyAuthority('ROLE_OPS', 'SCOPE_ops')"),
+						tuple("PathPattern [/api/never/**]", "denyAll"), tuple("any request", "authenticated"));
+		});
+	}
+
+	@Test
+	void simulatesRequests() {
+		this.contextRunner.withUserConfiguration(ApiAndDefaultConfiguration.class).run((context) -> {
+			SecurityFilterChainInspector inspector = context.getBean(SecurityFilterChainInspector.class);
+
+			assertThat(inspector.simulate("GET", "/api/products", List.of()).granted()).isTrue();
+			assertThat(inspector.simulate("POST", "/api/products", List.of()).granted()).isFalse();
+			assertThat(inspector.simulate("DELETE", "/api/admin/users", List.of("ROLE_USER")).granted()).isFalse();
+			assertThat(inspector.simulate("DELETE", "/api/admin/users", List.of("ROLE_ADMIN")).granted()).isTrue();
+			assertThat(inspector.simulate("GET", "/api/ops/status", List.of("SCOPE_ops")).granted()).isTrue();
+			assertThat(inspector.simulate("GET", "/api/never/x", List.of("ROLE_ADMIN")).granted()).isFalse();
+			SecurityRequestSimulation home = inspector.simulate("GET", "/", List.of());
+			assertThat(home.chain().beanName()).isEqualTo("defaultChain");
+			assertThat(home.granted()).isTrue();
+		});
+	}
+
+	@Test
+	void simulatedRequestWithoutMatchingChainHasNoChain() {
+		this.contextRunner.withUserConfiguration(ApiOnlyConfiguration.class).run((context) -> {
+			SecurityRequestSimulation simulation = context.getBean(SecurityFilterChainInspector.class)
+				.simulate("GET", "/home", List.of());
+
+			assertThat(simulation.chain()).isNull();
+			assertThat(simulation.granted()).isNull();
+		});
+	}
+
+	@Test
+	void findsShadowedChains() {
+		this.contextRunner.withUserConfiguration(WrongOrderConfiguration.class).run((context) -> {
+			List<ShadowedSecurityFilterChain> shadowed = context.getBean(SecurityFilterChainInspector.class)
+				.shadowedChains();
+
+			assertThat(shadowed).singleElement().satisfies((chain) -> {
+				assertThat(chain.chain().beanName()).isEqualTo("adminChain");
+				assertThat(chain.pattern()).isEqualTo("/api/admin/**");
+				assertThat(chain.shadowedBy().beanName()).isEqualTo("apiChain");
+			});
+		});
+	}
+
+	@Test
+	void reportsNoShadowedChainsInRightOrder() {
+		this.contextRunner.withUserConfiguration(ApiAndDefaultConfiguration.class)
+			.run((context) -> assertThat(context.getBean(SecurityFilterChainInspector.class).shadowedChains())
+				.isEmpty());
+	}
+
+	@Test
+	void logsShadowedChainsWhenReady(CapturedOutput output) {
+		this.contextRunner.withUserConfiguration(WrongOrderConfiguration.class)
+			.run((context) -> context.publishEvent(mock(ApplicationReadyEvent.class)));
+
+		assertThat(output).contains("SecurityFilterChain 'adminChain' never handles /api/admin/**");
+	}
+
+	@Test
+	void endpointReportsReactiveChains() {
+		this.contextRunner.withUserConfiguration(ApiAndDefaultConfiguration.class)
+			.withPropertyValues("management.endpoints.web.exposure.include=securityfilterchains")
+			.run((context) -> {
+				SecurityFilterChainsEndpoint endpoint = context.getBean(SecurityFilterChainsEndpoint.class);
+
+				assertThat(endpoint.securityFilterChains().chains()).hasSize(2);
+				assertThat(endpoint.simulate(new String[] { "api", "admin", "users" }, "delete", "ADMIN", null)
+					.granted()).isTrue();
+			});
+	}
+
+	@Configuration(proxyBeanMethods = false)
+	@EnableWebFluxSecurity
+	static class UsersConfiguration {
+
+		@Bean
+		MapReactiveUserDetailsService users() {
+			return new MapReactiveUserDetailsService(
+					User.withUsername("user").password("{noop}password").roles("USER").build());
+		}
+
+	}
+
+	@Configuration(proxyBeanMethods = false)
+	static class ApiAndDefaultConfiguration extends UsersConfiguration {
+
+		@Bean
+		@Order(1)
+		SecurityWebFilterChain apiChain(ServerHttpSecurity http) {
+			return http.securityMatcher(ServerWebExchangeMatchers.pathMatchers("/api/**"))
+				.authorizeExchange((exchanges) -> exchanges.pathMatchers(HttpMethod.GET, "/api/products")
+					.permitAll()
+					.pathMatchers("/api/admin/**")
+					.hasRole("ADMIN")
+					.pathMatchers("/api/ops/**")
+					.hasAnyAuthority("SCOPE_ops", "ROLE_OPS")
+					.pathMatchers("/api/never/**")
+					.denyAll()
+					.anyExchange()
+					.authenticated())
+				.httpBasic(Customizer.withDefaults())
+				.build();
+		}
+
+		@Bean
+		@Order(2)
+		SecurityWebFilterChain defaultChain(ServerHttpSecurity http) {
+			return http.authorizeExchange((exchanges) -> exchanges.anyExchange().permitAll()).build();
+		}
+
+	}
+
+	@Configuration(proxyBeanMethods = false)
+	static class ApiOnlyConfiguration extends UsersConfiguration {
+
+		@Bean
+		SecurityWebFilterChain apiChain(ServerHttpSecurity http) {
+			return http.securityMatcher(ServerWebExchangeMatchers.pathMatchers("/api/**"))
+				.authorizeExchange((exchanges) -> exchanges.anyExchange().authenticated())
+				.build();
+		}
+
+	}
+
+	@Configuration(proxyBeanMethods = false)
+	static class WrongOrderConfiguration extends UsersConfiguration {
+
+		@Bean
+		@Order(1)
+		SecurityWebFilterChain apiChain(ServerHttpSecurity http) {
+			return http.securityMatcher(ServerWebExchangeMatchers.pathMatchers("/api/**"))
+				.authorizeExchange((exchanges) -> exchanges.anyExchange().authenticated())
+				.build();
+		}
+
+		@Bean
+		@Order(2)
+		SecurityWebFilterChain adminChain(ServerHttpSecurity http) {
+			return http.securityMatcher(ServerWebExchangeMatchers.pathMatchers("/api/admin/**"))
+				.authorizeExchange((exchanges) -> exchanges.anyExchange().hasRole("ADMIN"))
+				.build();
+		}
+
+	}
+
+}

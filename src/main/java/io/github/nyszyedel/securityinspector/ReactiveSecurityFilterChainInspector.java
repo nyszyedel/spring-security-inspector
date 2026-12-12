@@ -1,0 +1,174 @@
+package io.github.nyszyedel.securityinspector;
+
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+import reactor.core.publisher.Mono;
+
+import org.springframework.beans.factory.ListableBeanFactory;
+import org.springframework.security.authorization.AuthorizationResult;
+import org.springframework.security.authorization.ReactiveAuthorizationManager;
+import org.springframework.security.web.server.MatcherSecurityWebFilterChain;
+import org.springframework.security.web.server.SecurityWebFilterChain;
+import org.springframework.security.web.server.WebFilterChainProxy;
+import org.springframework.security.web.server.authorization.AuthorizationWebFilter;
+import org.springframework.web.server.ServerWebExchange;
+import org.springframework.web.server.WebFilter;
+
+/**
+ * {@link SecurityFilterChainInspector} for WebFlux applications. Reads the filter chains of the application's
+ * {@link WebFilterChainProxy}.
+ * <p>
+ * The proxy is looked up on every call, so the inspector can be created before Spring Security has built its
+ * filter chains. Matchers and authorization managers are reactive; the inspector waits for their result, so do
+ * not call it on a non-blocking thread.
+ */
+public class ReactiveSecurityFilterChainInspector implements SecurityFilterChainInspector {
+
+	private static final Duration TIMEOUT = Duration.ofSeconds(5);
+
+	private final ListableBeanFactory beanFactory;
+
+	public ReactiveSecurityFilterChainInspector(ListableBeanFactory beanFactory) {
+		this.beanFactory = beanFactory;
+	}
+
+	@Override
+	public List<SecurityFilterChainDescription> describe() {
+		List<SecurityWebFilterChain> chains = filterChains();
+		Map<String, SecurityWebFilterChain> chainBeans = chainBeans();
+		List<SecurityFilterChainDescription> descriptions = new ArrayList<>(chains.size());
+		for (int i = 0; i < chains.size(); i++) {
+			descriptions.add(describe(i, chains.get(i), chainBeans));
+		}
+		return descriptions;
+	}
+
+	@Override
+	public SecurityRequestSimulation simulate(String method, String path, List<String> authorities) {
+		ServerWebExchange exchange = SimulatedExchange.create(method, path);
+		List<SecurityWebFilterChain> chains = filterChains();
+		for (int i = 0; i < chains.size(); i++) {
+			SecurityWebFilterChain chain = chains.get(i);
+			if (matches(chain, exchange)) {
+				AuthorizationResult result = authorize(chain, exchange, authorities);
+				return new SecurityRequestSimulation(method, path, authorities, describe(i, chain, chainBeans()),
+						(result != null) ? result.isGranted() : null, (result != null) ? result.toString() : null);
+			}
+		}
+		return new SecurityRequestSimulation(method, path, authorities, null, null, null);
+	}
+
+	@Override
+	public List<ShadowedSecurityFilterChain> shadowedChains() {
+		List<SecurityWebFilterChain> chains = filterChains();
+		Map<String, SecurityWebFilterChain> chainBeans = chainBeans();
+		List<ShadowedSecurityFilterChain> shadowed = new ArrayList<>();
+		for (int i = 1; i < chains.size(); i++) {
+			SecurityWebFilterChain chain = chains.get(i);
+			for (RequestPatterns.RequestPattern pattern : RequestPatterns.of(requestMatcher(chain))) {
+				List<ServerWebExchange> exchanges = exchanges(pattern).stream()
+					.filter((exchange) -> matches(chain, exchange))
+					.toList();
+				for (int j = 0; j < i && !exchanges.isEmpty(); j++) {
+					SecurityWebFilterChain earlier = chains.get(j);
+					if (exchanges.stream().allMatch((exchange) -> matches(earlier, exchange))) {
+						shadowed.add(new ShadowedSecurityFilterChain(describe(i, chain, chainBeans), pattern.label(),
+								describe(j, earlier, chainBeans)));
+						break;
+					}
+				}
+			}
+		}
+		return shadowed;
+	}
+
+	@Override
+	public List<SecuredMethodDescription> securedMethods() {
+		return SecuredMethods.of(this.beanFactory);
+	}
+
+	private List<SecurityWebFilterChain> filterChains() {
+		WebFilterChainProxy proxy = this.beanFactory.getBeanProvider(WebFilterChainProxy.class).getIfAvailable();
+		if (proxy == null || !(PrivateFields.read(proxy, "filters") instanceof List<?> filters)) {
+			return List.of();
+		}
+		return filters.stream()
+			.filter(SecurityWebFilterChain.class::isInstance)
+			.map(SecurityWebFilterChain.class::cast)
+			.toList();
+	}
+
+	private Map<String, SecurityWebFilterChain> chainBeans() {
+		return this.beanFactory.getBeansOfType(SecurityWebFilterChain.class);
+	}
+
+	private static List<ServerWebExchange> exchanges(RequestPatterns.RequestPattern pattern) {
+		List<ServerWebExchange> exchanges = new ArrayList<>();
+		for (String method : pattern.methods()) {
+			for (String path : pattern.paths()) {
+				exchanges.add(SimulatedExchange.create(method, path));
+			}
+		}
+		return exchanges;
+	}
+
+	private static boolean matches(SecurityWebFilterChain chain, ServerWebExchange exchange) {
+		return Boolean.TRUE.equals(chain.matches(exchange).block(TIMEOUT));
+	}
+
+	private static SecurityFilterChainDescription describe(int order, SecurityWebFilterChain chain,
+			Map<String, SecurityWebFilterChain> chainBeans) {
+		List<WebFilter> filters = webFilters(chain);
+		ReactiveAuthorizationManager<?> manager = authorizationManager(filters);
+		return new SecurityFilterChainDescription(order, beanName(chain, chainBeans), requestMatcher(chain),
+				filters.stream().map(WebFilter::getClass).map(Class::getName).toList(),
+				(manager != null) ? ReactiveAuthorizationRules.of(manager) : List.of());
+	}
+
+	@SuppressWarnings("unchecked")
+	private static AuthorizationResult authorize(SecurityWebFilterChain chain, ServerWebExchange exchange,
+			List<String> authorities) {
+		ReactiveAuthorizationManager<?> manager = authorizationManager(webFilters(chain));
+		if (manager == null) {
+			return null;
+		}
+		return ((ReactiveAuthorizationManager<ServerWebExchange>) manager)
+			.authorize(Mono.just(SimulatedAuthentication.of(authorities)), exchange)
+			.block(TIMEOUT);
+	}
+
+	private static List<WebFilter> webFilters(SecurityWebFilterChain chain) {
+		List<WebFilter> filters = chain.getWebFilters().collectList().block(TIMEOUT);
+		return (filters != null) ? filters : List.of();
+	}
+
+	private static ReactiveAuthorizationManager<?> authorizationManager(List<WebFilter> filters) {
+		for (WebFilter filter : filters) {
+			if (filter instanceof AuthorizationWebFilter
+					&& PrivateFields.read(filter, "authorizationManager") instanceof ReactiveAuthorizationManager<?> manager) {
+				return manager;
+			}
+		}
+		return null;
+	}
+
+	private static String beanName(SecurityWebFilterChain chain, Map<String, SecurityWebFilterChain> chainBeans) {
+		for (Map.Entry<String, SecurityWebFilterChain> entry : chainBeans.entrySet()) {
+			if (entry.getValue() == chain) {
+				return entry.getKey();
+			}
+		}
+		return null;
+	}
+
+	private static String requestMatcher(SecurityWebFilterChain chain) {
+		if (chain instanceof MatcherSecurityWebFilterChain) {
+			return ExchangeMatchers.describe(PrivateFields.read(chain, "matcher"));
+		}
+		return chain.getClass().getName();
+	}
+
+}

@@ -1,5 +1,7 @@
 package io.github.nyszyedel.securityinspector;
 
+import reactor.core.publisher.Mono;
+
 import org.springframework.beans.factory.ListableBeanFactory;
 import org.springframework.boot.actuate.autoconfigure.endpoint.condition.ConditionalOnAvailableEndpoint;
 import org.springframework.boot.actuate.endpoint.annotation.Endpoint;
@@ -11,21 +13,41 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplicat
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.web.FilterChainProxy;
+import org.springframework.security.web.server.WebFilterChainProxy;
 
 /**
- * Registers the {@link SecurityFilterChainInspector}, startup warnings for shadowed chains and ignored method
- * security annotations and, when Actuator is present, the {@link SecurityFilterChainsEndpoint} and the
- * {@link SecurityInspectorUiEndpoint}.
+ * Registers the {@link SecurityFilterChainInspector} for servlet or WebFlux applications, startup warnings for
+ * shadowed chains and ignored method security annotations and, when Actuator is present, the
+ * {@link SecurityFilterChainsEndpoint} and the {@link SecurityInspectorUiEndpoint}.
  */
 @AutoConfiguration
 @ConditionalOnClass(FilterChainProxy.class)
-@ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
+@ConditionalOnWebApplication
 public class SecurityInspectorAutoConfiguration {
 
-	@Bean
-	@ConditionalOnMissingBean
-	public SecurityFilterChainInspector securityFilterChainInspector(ListableBeanFactory beanFactory) {
-		return new ServletSecurityFilterChainInspector(beanFactory);
+	@Configuration(proxyBeanMethods = false)
+	@ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
+	static class ServletConfiguration {
+
+		@Bean
+		@ConditionalOnMissingBean
+		public SecurityFilterChainInspector securityFilterChainInspector(ListableBeanFactory beanFactory) {
+			return new ServletSecurityFilterChainInspector(beanFactory);
+		}
+
+	}
+
+	@Configuration(proxyBeanMethods = false)
+	@ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.REACTIVE)
+	@ConditionalOnClass({ WebFilterChainProxy.class, Mono.class })
+	static class ReactiveConfiguration {
+
+		@Bean
+		@ConditionalOnMissingBean
+		public SecurityFilterChainInspector securityFilterChainInspector(ListableBeanFactory beanFactory) {
+			return new ReactiveSecurityFilterChainInspector(beanFactory);
+		}
+
 	}
 
 	@Bean
