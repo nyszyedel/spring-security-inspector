@@ -261,29 +261,24 @@ Requirements: Java 17+, Spring Boot 3.5 or 4 with Spring Security, on the servle
 Boot 3.5, chains configured with plain strings like `securityMatcher("/api/**")` use MVC or Ant matchers, which the
 inspector reads as well.
 
-The library is available through [JitPack](https://jitpack.io/#nyszyedel/spring-security-inspector):
+The library is available from Maven Central:
 
 ```xml
-<repositories>
-    <repository>
-        <id>jitpack.io</id>
-        <url>https://jitpack.io</url>
-    </repository>
-</repositories>
-
 <dependency>
-    <groupId>com.github.nyszyedel</groupId>
+    <groupId>io.github.nyszyedel</groupId>
     <artifactId>spring-security-inspector</artifactId>
-    <version>v0.6.0</version>
+    <version>1.0.0</version>
 </dependency>
 ```
 
 Gradle:
 
 ```kotlin
-repositories { maven("https://jitpack.io") }
-dependencies { implementation("com.github.nyszyedel:spring-security-inspector:v0.6.0") }
+dependencies { implementation("io.github.nyszyedel:spring-security-inspector:1.0.0") }
 ```
+
+Versions before 1.0.0 are only available through [JitPack](https://jitpack.io/#nyszyedel/spring-security-inspector)
+as `com.github.nyszyedel:spring-security-inspector`.
 
 Expose the endpoint like any other Actuator endpoint:
 
@@ -375,7 +370,7 @@ AuthorizationDecision [granted=true]
 - [x] Web UI to browse chains and simulate requests
 - [x] Inventory of all authorization rules and `@PreAuthorize` methods, with a warning for ignored annotations
 - [x] Fluent test assertions: `assertThat(inspector).request("DELETE", "/api/admin/users").isDenied()`
-- [ ] WebFlux and Spring Boot 3 support, Maven Central release
+- [x] WebFlux and Spring Boot 3 support, Maven Central release
 
 Ideas and bug reports are welcome in the [issues](https://github.com/nyszyedel/spring-security-inspector/issues).
 
