@@ -229,11 +229,37 @@ Turn the warning off with:
 security-inspector.warn-ignored-method-security=false
 ```
 
+## WebFlux
+
+In a WebFlux application the inspector reads the `SecurityWebFilterChain`s instead, with the same endpoint, web UI,
+warnings and test assertions:
+
+```java
+@Bean
+@Order(1)
+SecurityWebFilterChain apiChain(ServerHttpSecurity http) {
+    return http.securityMatcher(ServerWebExchangeMatchers.pathMatchers("/api/**"))
+        .authorizeExchange((exchanges) -> exchanges.pathMatchers("/api/admin/**").hasRole("ADMIN")
+            .anyExchange().authenticated())
+        .httpBasic(Customizer.withDefaults())
+        .build();
+}
+```
+
+Matchers are shown the same way as on the servlet stack, for example `PathPattern [/api/**]`, and `authorizeExchange`
+rules as `permitAll`, `denyAll`, `hasRole('ADMIN')`, `hasAnyAuthority(...)` or `authenticated`. Reactive method
+security (`@EnableReactiveMethodSecurity`) only checks `@PreAuthorize`, `@PostAuthorize`, `@PreFilter` and
+`@PostFilter`, so `@Secured` and the JSR-250 annotations are reported as ignored there.
+
+Matchers and authorization managers are reactive, and the inspector waits for their result. Actuator already calls
+the endpoint on a thread that may block; in your own code, call the inspector from tests or from a blocking thread,
+not from a request handler.
+
 ## Getting started
 
-Requirements: Java 17+, Spring Boot 3.5 or 4 with Spring Security (servlet stack). On Spring Boot 3.5, chains
-configured with plain strings like `securityMatcher("/api/**")` use MVC or Ant matchers, which the inspector
-reads as well.
+Requirements: Java 17+, Spring Boot 3.5 or 4 with Spring Security, on the servlet stack or on WebFlux. On Spring
+Boot 3.5, chains configured with plain strings like `securityMatcher("/api/**")` use MVC or Ant matchers, which the
+inspector reads as well.
 
 The library is available through [JitPack](https://jitpack.io/#nyszyedel/spring-security-inspector):
 
