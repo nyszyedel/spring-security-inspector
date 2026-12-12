@@ -20,6 +20,15 @@ class StringMatchersTests {
 	private SecurityFilterChainInspector inspector;
 
 	@Test
+	void findsChainShadowedByEarlierChain() {
+		assertThat(this.inspector.shadowedChains()).singleElement().satisfies((shadowed) -> {
+			assertThat(shadowed.chain().beanName()).isEqualTo("adminChain");
+			assertThat(shadowed.pattern()).isEqualTo("/api/admin/**");
+			assertThat(shadowed.shadowedBy().beanName()).isEqualTo("apiChain");
+		});
+	}
+
+	@Test
 	void simulatesRequestsAgainstMatchingChain() {
 		SecurityRequestSimulation anonymousProducts = this.inspector.simulate("GET", "/api/products", List.of());
 		SecurityRequestSimulation anonymousOrders = this.inspector.simulate("POST", "/api/orders", List.of());
