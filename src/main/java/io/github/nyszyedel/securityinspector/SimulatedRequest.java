@@ -6,13 +6,15 @@ import java.util.HashMap;
 import java.util.Map;
 
 import jakarta.servlet.DispatcherType;
+import jakarta.servlet.ServletContext;
 import jakarta.servlet.http.HttpServletMapping;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.MappingMatch;
 
 /**
  * Creates a minimal {@link HttpServletRequest} that carries only what request matchers need:
- * method, path, attributes and a default servlet mapping. Every other method returns its type's default value.
+ * method, path, attributes, the servlet context and a default servlet mapping. Every other method returns its
+ * type's default value.
  */
 final class SimulatedRequest {
 
@@ -43,7 +45,7 @@ final class SimulatedRequest {
 	private SimulatedRequest() {
 	}
 
-	static HttpServletRequest create(String method, String path) {
+	static HttpServletRequest create(String method, String path, ServletContext servletContext) {
 		Map<String, Object> attributes = new HashMap<>();
 		return (HttpServletRequest) Proxy.newProxyInstance(SimulatedRequest.class.getClassLoader(),
 				new Class<?>[] { HttpServletRequest.class }, (proxy, invoked, args) -> switch (invoked.getName()) {
@@ -56,6 +58,7 @@ final class SimulatedRequest {
 					case "getServerPort" -> 80;
 					case "getDispatcherType" -> DispatcherType.REQUEST;
 					case "getHttpServletMapping" -> DEFAULT_SERVLET_MAPPING;
+					case "getServletContext" -> servletContext;
 					case "getAttribute" -> attributes.get((String) args[0]);
 					case "setAttribute" -> attributes.put((String) args[0], args[1]);
 					case "removeAttribute" -> attributes.remove((String) args[0]);

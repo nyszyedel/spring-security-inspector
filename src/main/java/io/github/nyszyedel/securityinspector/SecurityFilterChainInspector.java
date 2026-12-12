@@ -6,6 +6,7 @@ import java.util.Map;
 import java.util.function.Supplier;
 
 import jakarta.servlet.Filter;
+import jakarta.servlet.ServletContext;
 import jakarta.servlet.http.HttpServletRequest;
 
 import org.springframework.beans.factory.ListableBeanFactory;
@@ -61,7 +62,7 @@ public class SecurityFilterChainInspector {
 	 * @return the matching chain and the authorization decision
 	 */
 	public SecurityRequestSimulation simulate(String method, String path, List<String> authorities) {
-		HttpServletRequest request = SimulatedRequest.create(method, path);
+		HttpServletRequest request = SimulatedRequest.create(method, path, servletContext());
 		List<SecurityFilterChain> chains = filterChains();
 		for (int i = 0; i < chains.size(); i++) {
 			SecurityFilterChain chain = chains.get(i);
@@ -88,12 +89,16 @@ public class SecurityFilterChainInspector {
 		List<SecurityFilterChain> chains = filterChains();
 		Map<String, SecurityFilterChain> chainBeans = this.beanFactory.getBeansOfType(SecurityFilterChain.class);
 		List<ShadowedSecurityFilterChain> shadowed = new ArrayList<>();
+		ServletContext servletContext = servletContext();
 		for (int i = 1; i < chains.size(); i++) {
 			if (!(chains.get(i) instanceof DefaultSecurityFilterChain chain)) {
 				continue;
 			}
 			for (RequestPatterns.RequestPattern pattern : RequestPatterns.of(chain.getRequestMatcher())) {
-				List<HttpServletRequest> requests = pattern.requests().stream().filter(chain::matches).toList();
+				List<HttpServletRequest> requests = pattern.requests(servletContext)
+					.stream()
+					.filter(chain::matches)
+					.toList();
 				for (int j = 0; j < i && !requests.isEmpty(); j++) {
 					SecurityFilterChain earlier = chains.get(j);
 					if (requests.stream().allMatch(earlier::matches)) {
@@ -124,6 +129,10 @@ public class SecurityFilterChainInspector {
 		}
 		Object filter = this.beanFactory.getBean(FILTER_CHAIN_PROXY_BEAN_NAME);
 		return (filter instanceof FilterChainProxy proxy) ? proxy.getFilterChains() : List.of();
+	}
+
+	private ServletContext servletContext() {
+		return this.beanFactory.getBeanProvider(ServletContext.class).getIfAvailable();
 	}
 
 	private static SecurityFilterChainDescription describe(int order, SecurityFilterChain chain,

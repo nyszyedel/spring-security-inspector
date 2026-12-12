@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import jakarta.servlet.ServletContext;
 import jakarta.servlet.http.HttpServletRequest;
 
 import org.springframework.security.web.util.matcher.RequestMatcher;
@@ -47,11 +48,11 @@ final class RequestPatterns {
 
 	record RequestPattern(String label, List<String> methods, List<String> paths) {
 
-		List<HttpServletRequest> requests() {
+		List<HttpServletRequest> requests(ServletContext servletContext) {
 			List<HttpServletRequest> requests = new ArrayList<>();
 			for (String method : this.methods) {
 				for (String path : this.paths) {
-					requests.add(SimulatedRequest.create(method, path));
+					requests.add(SimulatedRequest.create(method, path, servletContext));
 				}
 			}
 			return requests;
