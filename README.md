@@ -385,6 +385,12 @@ Ideas and bug reports are welcome in the [issues](https://github.com/nyszyedel/s
 mvn verify
 ```
 
+The tests run against Spring Boot 4 by default. To run them against Spring Boot 3.5:
+
+```bash
+mvn verify -Pboot3
+```
+
 To try the web UI, run `io.github.nyszyedel.securityinspector.demo.DemoApplication` from the test sources
 and open http://localhost:8080/actuator/securityinspector. It contains a shadowed chain on purpose.
 
