@@ -40,6 +40,15 @@ class SecurityFilterChainsEndpointHttpTests {
 	}
 
 	@Test
+	void simulatesAnonymousGetWithoutQueryParameters() throws Exception {
+		String body = get("/actuator/securityfilterchains/api/products");
+
+		assertThat(body).contains("\"method\":\"GET\"")
+			.contains("\"authorities\":[]")
+			.contains("\"granted\":true");
+	}
+
+	@Test
 	void servesWebPage() throws Exception {
 		HttpResponse<String> response = client.send(
 				HttpRequest.newBuilder(URI.create("http://localhost:" + this.port + "/actuator/securityinspector"))
