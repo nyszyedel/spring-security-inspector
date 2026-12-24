@@ -57,6 +57,10 @@
 	.rules .permit { color: var(--ok); }
 	.rules .deny { color: var(--bad); }
 	.error { color: var(--bad); }
+	.toolbar { display: flex; gap: 16px; align-items: center; margin-bottom: 4px; }
+	.toolbar input[type=search] { flex: 1; }
+	.endpoints td:first-child { width: auto; white-space: nowrap; color: var(--muted); }
+	.endpoints button { background: none; border: 0; padding: 0; color: var(--accent); font: inherit; font-weight: 400; text-align: left; }
 </style>
 </head>
 <body>
@@ -87,6 +91,8 @@
 
 	<h2>Filter chains <span class="muted">in the order they are tried</span></h2>
 	<div id="chains"></div>
+
+	<div id="endpoints"></div>
 
 	<div id="methods"></div>
 </main>
@@ -152,6 +158,62 @@
 		return table;
 	}
 
+	function renderEndpoints(endpoints) {
+		if (endpoints.length === 0) return;
+		const container = document.getElementById('endpoints');
+		const title = element('h2', null, 'Endpoints ');
+		title.append(element('span', 'muted', 'and the rule that applies to them'));
+		container.append(title);
+		const panel = element('div', 'panel');
+		const toolbar = element('div', 'toolbar');
+		const search = element('input');
+		search.type = 'search';
+		search.placeholder = 'Filter by path or handler';
+		search.setAttribute('aria-label', 'Filter endpoints');
+		const openOnly = element('input');
+		openOnly.type = 'checkbox';
+		const openLabel = element('label');
+		openLabel.append(openOnly, ' only open');
+		toolbar.append(search, openLabel);
+		const table = element('table', 'rules endpoints');
+		const rows = endpoints.map((endpoint) => [endpoint, renderEndpoint(endpoint)]);
+		table.append(...rows.map(([, row]) => row));
+		function filter() {
+			const text = search.value.trim().toLowerCase();
+			for (const [endpoint, row] of rows) {
+				const matches = (endpoint.method + ' ' + endpoint.pattern + ' ' + endpoint.handler).toLowerCase().includes(text);
+				row.hidden = !matches || (openOnly.checked && !endpoint.open);
+			}
+		}
+		search.addEventListener('input', filter);
+		openOnly.addEventListener('change', filter);
+		panel.append(toolbar, table);
+		container.append(panel);
+	}
+
+	function renderEndpoint(endpoint) {
+		const row = element('tr');
+		row.append(element('td', null, endpoint.method));
+		const path = element('td');
+		const simulate = element('button', null, endpoint.pattern);
+		simulate.type = 'button';
+		simulate.title = endpoint.handler;
+		simulate.addEventListener('click', () => {
+			document.getElementById('method').value = endpoint.method === 'ANY' ? 'GET' : endpoint.method;
+			document.getElementById('path').value = endpoint.pattern;
+			document.getElementById('path').focus();
+		});
+		path.append(simulate);
+		row.append(path);
+		const access = element('td', null, [endpoint.access, ...endpoint.annotations].join(', ') + ' ');
+		if (endpoint.open) {
+			access.append(element('span', 'badge warn', 'open'));
+		}
+		row.append(access);
+		row.append(element('td', 'muted', endpoint.chain || 'no chain bean'));
+		return row;
+	}
+
 	function renderSecuredMethods(methods) {
 		if (methods.length === 0) return;
 		const container = document.getElementById('methods');
@@ -212,9 +274,11 @@
 				chains.append(renderChain(chain, patterns));
 			}
 			renderShadowed(report.shadowed);
+			renderEndpoints(report.endpoints);
 			renderSecuredMethods(report.securedMethods);
 			summary.textContent = report.chains.length + ' filter chains, ' + report.shadowed.length + ' shadowed, '
-				+ report.securedMethods.length + ' secured methods';
+				+ report.endpoints.length + ' endpoints, ' + report.endpoints.filter((endpoint) => endpoint.open).length
+				+ ' open, ' + report.securedMethods.length + ' secured methods';
 		}
 		catch (error) {
 			summary.className = 'error';

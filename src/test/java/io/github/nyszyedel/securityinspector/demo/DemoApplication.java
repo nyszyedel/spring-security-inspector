@@ -1,5 +1,7 @@
 package io.github.nyszyedel.securityinspector.demo;
 
+import java.util.List;
+
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.context.annotation.Bean;
@@ -12,6 +14,11 @@ import org.springframework.security.config.annotation.method.configuration.Enabl
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.WebSecurityCustomizer;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RestController;
 
 import static io.github.nyszyedel.securityinspector.TestMatchers.pathPattern;
 
@@ -68,6 +75,24 @@ class DemoApplication {
 				.anyRequest().authenticated())
 			.formLogin(Customizer.withDefaults())
 			.build();
+	}
+
+	@RestController
+	static class ShopController {
+
+		@GetMapping("/api/products")
+		List<String> products() {
+			return List.of("Surfboard", "Wetsuit");
+		}
+
+		@PostMapping("/api/orders")
+		void order() {
+		}
+
+		@DeleteMapping("/api/admin/users/{id}")
+		void deleteUser(@PathVariable long id) {
+		}
+
 	}
 
 	static class OrderService {
