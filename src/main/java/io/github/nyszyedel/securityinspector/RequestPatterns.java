@@ -20,6 +20,11 @@ final class RequestPatterns {
 	private static final Pattern MVC_OR_ANT_PATTERN = Pattern
 		.compile("(?:Mvc|Ant) \\[pattern='([^']+)'(?:, servletPath='[^']*')?(?:, ([A-Z]+))?");
 
+	/**
+	 * A path variable, whose regular expression may contain braces itself, for example <code>{code:[a-z]{3}}</code>.
+	 */
+	private static final String PATH_VARIABLE = "\\{(?:[^{}]|\\{[^{}]*})*}";
+
 	static final List<String> ALL_METHODS = List.of("GET", "POST", "PUT", "DELETE");
 
 	private RequestPatterns() {
@@ -47,7 +52,7 @@ final class RequestPatterns {
 
 	static String samplePath(String pattern, String anySegments) {
 		return pattern.replaceAll("\\{\\*[^}]*}", anySegments)
-			.replaceAll("\\{[^}]*}", "x")
+			.replaceAll(PATH_VARIABLE, "x")
 			.replace("**", anySegments)
 			.replace("*", "x")
 			.replace("?", "x");

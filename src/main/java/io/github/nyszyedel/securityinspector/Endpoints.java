@@ -51,17 +51,29 @@ final class Endpoints {
 		Collection<String> methods = anyMethod ? RequestPatterns.ALL_METHODS : mapping.methods();
 		List<EndpointDescription> endpoints = new ArrayList<>();
 		for (String method : methods) {
-			SecurityRequestSimulation simulation = inspector.simulate(method, path.isEmpty() ? "/" : path, List.of());
-			boolean open = !Boolean.FALSE.equals(simulation.granted())
-					&& annotations.stream().noneMatch(Endpoints::isRestricting);
-			endpoints.add(new EndpointDescription(method, pattern, mapping.handler().toString(),
-					(simulation.chain() != null) ? simulation.chain().beanName() : null, access(simulation),
-					annotations, open));
+			endpoints.add(describe(method, pattern, path.isEmpty() ? "/" : path, mapping.handler().toString(),
+					annotations, inspector));
 		}
 		if (anyMethod && endpoints.stream().map(Endpoints::withAnyMethod).distinct().count() == 1) {
 			return List.of(withAnyMethod(endpoints.get(0)));
 		}
 		return endpoints;
+	}
+
+	private static EndpointDescription describe(String method, String pattern, String path, String handler,
+			List<String> annotations, SecurityFilterChainInspector inspector) {
+		try {
+			SecurityRequestSimulation simulation = inspector.simulate(method, path, List.of());
+			boolean open = !Boolean.FALSE.equals(simulation.granted())
+					&& annotations.stream().noneMatch(Endpoints::isRestricting);
+			return new EndpointDescription(method, pattern, handler,
+					(simulation.chain() != null) ? simulation.chain().beanName() : null, access(simulation),
+					annotations, open);
+		}
+		catch (RuntimeException ex) {
+			String access = "unknown, the rule failed with " + ex.getClass().getSimpleName();
+			return new EndpointDescription(method, pattern, handler, null, access, annotations, false);
+		}
 	}
 
 	private static String access(SecurityRequestSimulation simulation) {

@@ -76,6 +76,17 @@ class EndpointsTests {
 	}
 
 	@Test
+	void copesWithRegularExpressionsAndFailingRules() {
+		new WebApplicationContextRunner()
+			.withConfiguration(AutoConfigurations.of(SecurityInspectorAutoConfiguration.class))
+			.withUserConfiguration(FailingRuleConfiguration.class)
+			.run((context) -> assertThat(context.getBean(SecurityFilterChainInspector.class).endpoints())
+				.extracting(EndpointDescription::pattern, EndpointDescription::access, EndpointDescription::open)
+				.containsExactly(tuple("/codes/{code:[a-z]{3}}/{part}", "permitAll", true),
+						tuple("/tenants", "unknown, the rule failed with IllegalStateException", false)));
+	}
+
+	@Test
 	void assertsWhichEndpointsMayBeOpen() {
 		this.contextRunner.run((context) -> {
 			SecurityFilterChainInspector inspector = context.getBean(SecurityFilterChainInspector.class);
@@ -154,6 +165,43 @@ class EndpointsTests {
 		@Bean
 		SearchController searchController() {
 			return new SearchController();
+		}
+
+	}
+
+	@Configuration(proxyBeanMethods = false)
+	@EnableWebMvc
+	@EnableWebSecurity
+	static class FailingRuleConfiguration {
+
+		@Bean
+		TenantController tenantController() {
+			return new TenantController();
+		}
+
+		@Bean
+		SecurityFilterChain chain(HttpSecurity http) throws Exception {
+			return http
+				.authorizeHttpRequests((requests) -> requests.requestMatchers(pathPattern("/tenants"))
+					.access((authentication, request) -> {
+						throw new IllegalStateException("no tenant");
+					})
+					.anyRequest()
+					.permitAll())
+				.build();
+		}
+
+	}
+
+	@RestController
+	static class TenantController {
+
+		@GetMapping("/codes/{code:[a-z]{3}}/{part}")
+		void code() {
+		}
+
+		@GetMapping("/tenants")
+		void tenants() {
 		}
 
 	}
