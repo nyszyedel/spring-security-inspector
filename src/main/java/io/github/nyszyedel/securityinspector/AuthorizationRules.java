@@ -5,6 +5,8 @@ import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import jakarta.servlet.http.HttpServletRequest;
+
 import org.springframework.expression.Expression;
 import org.springframework.security.authorization.AuthenticatedAuthorizationManager;
 import org.springframework.security.authorization.AuthorityAuthorizationManager;
@@ -27,21 +29,38 @@ final class AuthorizationRules {
 	}
 
 	static List<AuthorizationRuleDescription> of(AuthorizationManager<?> manager) {
+		return entries(manager).stream().map(AuthorizationRules::describe).toList();
+	}
+
+	/**
+	 * @return the first rule that matches the request, which is the one Spring Security applies, or {@code null}
+	 */
+	static AuthorizationRuleDescription matching(AuthorizationManager<?> manager, HttpServletRequest request) {
+		return entries(manager).stream()
+			.filter((entry) -> entry.getRequestMatcher().matches(request))
+			.findFirst()
+			.map(AuthorizationRules::describe)
+			.orElse(null);
+	}
+
+	private static List<RequestMatcherEntry<?>> entries(AuthorizationManager<?> manager) {
 		if (manager instanceof ObservationAuthorizationManager<?>
 				&& PrivateFields.read(manager, "delegate") instanceof AuthorizationManager<?> delegate) {
-			return of(delegate);
+			return entries(delegate);
 		}
 		if (!(manager instanceof RequestMatcherDelegatingAuthorizationManager)
 				|| !(PrivateFields.read(manager, "mappings") instanceof List<?> mappings)) {
 			return List.of();
 		}
-		List<AuthorizationRuleDescription> rules = new ArrayList<>();
+		List<RequestMatcherEntry<?>> entries = new ArrayList<>();
 		for (Object mapping : mappings) {
-			RequestMatcherEntry<?> entry = (RequestMatcherEntry<?>) mapping;
-			rules.add(new AuthorizationRuleDescription(String.valueOf(entry.getRequestMatcher()),
-					access(entry.getEntry())));
+			entries.add((RequestMatcherEntry<?>) mapping);
 		}
-		return rules;
+		return entries;
+	}
+
+	private static AuthorizationRuleDescription describe(RequestMatcherEntry<?> entry) {
+		return new AuthorizationRuleDescription(String.valueOf(entry.getRequestMatcher()), access(entry.getEntry()));
 	}
 
 	static String access(Object manager) {

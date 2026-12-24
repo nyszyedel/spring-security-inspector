@@ -53,6 +53,14 @@ class SecurityRequestSimulationTests {
 	}
 
 	@Test
+	void reportsTheRuleThatApplies() {
+		assertThat(simulate("GET", "/api/products", List.of()).rule())
+			.isEqualTo(new AuthorizationRuleDescription("PathPattern [GET /api/products]", "permitAll"));
+		assertThat(simulate("POST", "/api/products", List.of()).rule())
+			.isEqualTo(new AuthorizationRuleDescription("any request", "authenticated"));
+	}
+
+	@Test
 	void requestOutsideApiFallsThroughToSecondChain() {
 		SecurityRequestSimulation simulation = simulate("GET", "/home", List.of());
 

@@ -75,7 +75,7 @@ class SecurityRequestSimulationAssertTests {
 	@Test
 	void describesAnonymousUser() {
 		SecurityRequestSimulation anonymous = new SecurityRequestSimulation("GET", "/api/orders", List.of(),
-				API_CHAIN, false, "AuthorizationDecision [granted=false]");
+				API_CHAIN, null, false, "AuthorizationDecision [granted=false]");
 
 		assertThatExceptionOfType(AssertionError.class).isThrownBy(() -> assertThat(anonymous).isGranted())
 			.withMessageStartingWith("Expected GET /api/orders for an anonymous user to be granted");
@@ -83,8 +83,8 @@ class SecurityRequestSimulationAssertTests {
 
 	private static SecurityRequestSimulation simulation(SecurityFilterChainDescription chain, Boolean granted) {
 		String decision = (granted != null) ? "AuthorizationDecision [granted=" + granted + "]" : null;
-		return new SecurityRequestSimulation("DELETE", "/api/admin/users", List.of("ROLE_USER"), chain, granted,
-				decision);
+		return new SecurityRequestSimulation("DELETE", "/api/admin/users", List.of("ROLE_USER"), chain, null,
+				granted, decision);
 	}
 
 }

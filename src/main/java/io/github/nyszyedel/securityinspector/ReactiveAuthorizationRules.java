@@ -12,7 +12,9 @@ import org.springframework.security.authorization.AuthorizationResult;
 import org.springframework.security.authorization.ReactiveAuthorizationManager;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.web.server.authorization.DelegatingReactiveAuthorizationManager;
+import org.springframework.security.web.server.util.matcher.ServerWebExchangeMatcher;
 import org.springframework.security.web.server.util.matcher.ServerWebExchangeMatcherEntry;
+import org.springframework.web.server.ServerWebExchange;
 
 /**
  * Reads the rules of an {@code authorizeExchange} configuration. Spring Security keeps them private, so they are
@@ -20,24 +22,49 @@ import org.springframework.security.web.server.util.matcher.ServerWebExchangeMat
  */
 final class ReactiveAuthorizationRules {
 
+	private static final Duration TIMEOUT = Duration.ofSeconds(1);
+
 	private ReactiveAuthorizationRules() {
 	}
 
 	static List<AuthorizationRuleDescription> of(ReactiveAuthorizationManager<?> manager) {
+		return entries(manager).stream().map(ReactiveAuthorizationRules::describe).toList();
+	}
+
+	/**
+	 * @return the first rule that matches the exchange, which is the one Spring Security applies, or {@code null}
+	 */
+	static AuthorizationRuleDescription matching(ReactiveAuthorizationManager<?> manager, ServerWebExchange exchange) {
+		return entries(manager).stream()
+			.filter((entry) -> matches(entry.getMatcher(), exchange))
+			.findFirst()
+			.map(ReactiveAuthorizationRules::describe)
+			.orElse(null);
+	}
+
+	private static boolean matches(ServerWebExchangeMatcher matcher, ServerWebExchange exchange) {
+		ServerWebExchangeMatcher.MatchResult result = matcher.matches(exchange).block(TIMEOUT);
+		return result != null && result.isMatch();
+	}
+
+	private static List<ServerWebExchangeMatcherEntry<?>> entries(ReactiveAuthorizationManager<?> manager) {
 		if (PrivateFields.read(manager, "delegate") instanceof ReactiveAuthorizationManager<?> delegate) {
-			return of(delegate);
+			return entries(delegate);
 		}
 		if (!(manager instanceof DelegatingReactiveAuthorizationManager)
 				|| !(PrivateFields.read(manager, "mappings") instanceof List<?> mappings)) {
 			return List.of();
 		}
-		List<AuthorizationRuleDescription> rules = new ArrayList<>();
+		List<ServerWebExchangeMatcherEntry<?>> entries = new ArrayList<>();
 		for (Object mapping : mappings) {
-			ServerWebExchangeMatcherEntry<?> entry = (ServerWebExchangeMatcherEntry<?>) mapping;
-			rules.add(new AuthorizationRuleDescription(ExchangeMatchers.describe(entry.getMatcher()),
-					access((ReactiveAuthorizationManager<?>) entry.getEntry())));
+			entries.add((ServerWebExchangeMatcherEntry<?>) mapping);
 		}
-		return rules;
+		return entries;
+	}
+
+	private static AuthorizationRuleDescription describe(ServerWebExchangeMatcherEntry<?> entry) {
+		return new AuthorizationRuleDescription(ExchangeMatchers.describe(entry.getMatcher()),
+				access((ReactiveAuthorizationManager<?>) entry.getEntry()));
 	}
 
 	/**
@@ -59,7 +86,7 @@ final class ReactiveAuthorizationRules {
 			try {
 				AuthorizationResult result = ((ReactiveAuthorizationManager<Object>) manager)
 					.authorize(Mono.empty(), null)
-					.block(Duration.ofSeconds(1));
+					.block(TIMEOUT);
 				if (result != null) {
 					return result.isGranted() ? "permitAll" : "denyAll";
 				}

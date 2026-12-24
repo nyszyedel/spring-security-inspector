@@ -116,6 +116,7 @@ With an `apiChain` that requires `hasRole("ADMIN")` for `/api/admin/**`:
     "requestMatcher": "PathPattern [/api/**]",
     "filters": [ "..." ]
   },
+  "rule": { "requestMatcher": "PathPattern [/api/admin/**]", "access": "hasRole('ADMIN')" },
   "granted": false,
   "decision": "AuthorityAuthorizationDecision [granted=false, authorities=[ROLE_ADMIN]]"
 }
@@ -127,7 +128,7 @@ With an `apiChain` that requires `hasRole("ADMIN")` for `/api/admin/**`:
 | `roles` | none | Comma-separated roles, `ROLE_` is added if missing |
 | `authorities` | none | Comma-separated authorities used as they are, e.g. `SCOPE_read` |
 
-Without `roles` and `authorities` the request is simulated for an anonymous user. If no chain matches,
+`rule` is the first authorization rule that matches, the one Spring Security applies. Without `roles` and `authorities` the request is simulated for an anonymous user. If no chain matches,
 `chain` is `null`. The simulated request only carries method and path, so matchers that check headers,
 parameters or the remote address will not match.
 

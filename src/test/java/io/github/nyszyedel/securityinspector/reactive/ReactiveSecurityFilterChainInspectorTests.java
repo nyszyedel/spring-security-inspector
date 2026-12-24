@@ -92,6 +92,9 @@ class ReactiveSecurityFilterChainInspectorTests {
 			SecurityRequestSimulation home = inspector.simulate("GET", "/", List.of());
 			assertThat(home.chain().beanName()).isEqualTo("defaultChain");
 			assertThat(home.granted()).isTrue();
+			assertThat(home.rule()).isEqualTo(new AuthorizationRuleDescription("any request", "permitAll"));
+			assertThat(inspector.simulate("GET", "/api/ops/status", List.of()).rule().requestMatcher())
+				.isEqualTo("PathPattern [/api/ops/**]");
 		});
 	}
 

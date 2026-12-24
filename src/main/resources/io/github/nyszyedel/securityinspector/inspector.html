@@ -255,6 +255,9 @@
 		line.append(document.createTextNode(' (#' + simulation.chain.order + ')'
 			+ (simulation.authorities.length ? ' for ' + simulation.authorities.join(', ') : ' for an anonymous user')));
 		result.append(line);
+		if (simulation.rule) {
+			result.append(element('div', 'decision mono', simulation.rule.requestMatcher + ' \u2192 ' + simulation.rule.access));
+		}
 		if (simulation.decision) {
 			result.append(element('div', 'decision mono', simulation.decision));
 		}

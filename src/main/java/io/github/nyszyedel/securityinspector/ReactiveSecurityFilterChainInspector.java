@@ -55,10 +55,11 @@ public class ReactiveSecurityFilterChainInspector implements SecurityFilterChain
 			if (matches(chain, exchange)) {
 				AuthorizationResult result = authorize(chain, exchange, authorities);
 				return new SecurityRequestSimulation(method, path, authorities, describe(i, chain, chainBeans()),
-						(result != null) ? result.isGranted() : null, (result != null) ? result.toString() : null);
+						matchingRule(chain, exchange), (result != null) ? result.isGranted() : null,
+						(result != null) ? result.toString() : null);
 			}
 		}
-		return new SecurityRequestSimulation(method, path, authorities, null, null, null);
+		return new SecurityRequestSimulation(method, path, authorities, null, null, null, null);
 	}
 
 	@Override
@@ -138,6 +139,11 @@ public class ReactiveSecurityFilterChainInspector implements SecurityFilterChain
 		return ((ReactiveAuthorizationManager<ServerWebExchange>) manager)
 			.authorize(Mono.just(SimulatedAuthentication.of(authorities)), exchange)
 			.block(TIMEOUT);
+	}
+
+	private static AuthorizationRuleDescription matchingRule(SecurityWebFilterChain chain, ServerWebExchange exchange) {
+		ReactiveAuthorizationManager<?> manager = authorizationManager(webFilters(chain));
+		return (manager != null) ? ReactiveAuthorizationRules.matching(manager, exchange) : null;
 	}
 
 	private static List<WebFilter> webFilters(SecurityWebFilterChain chain) {

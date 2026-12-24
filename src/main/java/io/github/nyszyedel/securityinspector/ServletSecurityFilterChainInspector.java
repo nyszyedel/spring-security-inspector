@@ -10,6 +10,7 @@ import jakarta.servlet.ServletContext;
 import jakarta.servlet.http.HttpServletRequest;
 
 import org.springframework.beans.factory.ListableBeanFactory;
+import org.springframework.security.authorization.AuthorizationManager;
 import org.springframework.security.authorization.AuthorizationResult;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.web.DefaultSecurityFilterChain;
@@ -55,11 +56,11 @@ public class ServletSecurityFilterChainInspector implements SecurityFilterChainI
 				SecurityFilterChainDescription description = describe(i, chain,
 						this.beanFactory.getBeansOfType(SecurityFilterChain.class));
 				AuthorizationResult result = authorize(chain, request, authorities);
-				return new SecurityRequestSimulation(method, path, authorities, description,
+				return new SecurityRequestSimulation(method, path, authorities, description, matchingRule(chain, request),
 						(result != null) ? result.isGranted() : null, (result != null) ? result.toString() : null);
 			}
 		}
-		return new SecurityRequestSimulation(method, path, authorities, null, null, null);
+		return new SecurityRequestSimulation(method, path, authorities, null, null, null, null);
 	}
 
 	@Override
@@ -124,20 +125,26 @@ public class ServletSecurityFilterChainInspector implements SecurityFilterChainI
 	}
 
 	private static List<AuthorizationRuleDescription> authorizationRules(SecurityFilterChain chain) {
-		for (Filter filter : chain.getFilters()) {
-			if (filter instanceof AuthorizationFilter authorizationFilter) {
-				return AuthorizationRules.of(authorizationFilter.getAuthorizationManager());
-			}
-		}
-		return List.of();
+		AuthorizationManager<HttpServletRequest> manager = authorizationManager(chain);
+		return (manager != null) ? AuthorizationRules.of(manager) : List.of();
+	}
+
+	private static AuthorizationRuleDescription matchingRule(SecurityFilterChain chain, HttpServletRequest request) {
+		AuthorizationManager<HttpServletRequest> manager = authorizationManager(chain);
+		return (manager != null) ? AuthorizationRules.matching(manager, request) : null;
 	}
 
 	private static AuthorizationResult authorize(SecurityFilterChain chain, HttpServletRequest request,
 			List<String> authorities) {
 		Supplier<Authentication> authentication = () -> SimulatedAuthentication.of(authorities);
+		AuthorizationManager<HttpServletRequest> manager = authorizationManager(chain);
+		return (manager != null) ? manager.authorize(authentication, request) : null;
+	}
+
+	private static AuthorizationManager<HttpServletRequest> authorizationManager(SecurityFilterChain chain) {
 		for (Filter filter : chain.getFilters()) {
 			if (filter instanceof AuthorizationFilter authorizationFilter) {
-				return authorizationFilter.getAuthorizationManager().authorize(authentication, request);
+				return authorizationFilter.getAuthorizationManager();
 			}
 		}
 		return null;
