@@ -20,7 +20,7 @@ given user is allowed.
 ## Web UI
 
 Open `/actuator/securityinspector` in the browser to see all chains in order with their authorization rules, the
-shadowed ones highlighted, the methods secured by annotations, and simulate requests with a form. The matching chain is marked and the result shows whether the user gets in.
+shadowed ones highlighted, all endpoints with the rule that applies to them, the methods secured by annotations, and simulate requests with a form. The matching chain is marked and the result shows whether the user gets in.
 
 ![Web UI: a simulated request is granted because adminChain is shadowed by apiChain](docs/ui.gif)
 
@@ -89,7 +89,8 @@ SecurityFilterChain defaultChain(HttpSecurity http) throws Exception {
     }
   ],
   "shadowed": [],
-  "securedMethods": []
+  "securedMethods": [],
+  "endpoints": []
 }
 ```
 
@@ -185,6 +186,41 @@ Every chain lists its `authorizeHttpRequests` rules under `authorizationRules`, 
 `access` reads like the configuration: `permitAll`, `denyAll`, `hasRole('ADMIN')`, `hasAnyAuthority('SCOPE_read',
 'SCOPE_write')`, `authenticated`, `fullyAuthenticated`, `rememberMe`, `anonymous` or the SpEL expression of
 `WebExpressionAuthorizationManager`. Custom `AuthorizationManager`s show their class name.
+
+## Endpoints
+
+`endpoints` lists every controller method and Actuator endpoint with the rule that applies to it, and whether an
+anonymous user can call it:
+
+```json
+"endpoints": [
+  {
+    "method": "DELETE",
+    "pattern": "/api/admin/users/{id}",
+    "handler": "com.example.UserController#delete(long)",
+    "chain": "apiChain",
+    "access": "hasRole('ADMIN')",
+    "annotations": [],
+    "open": false
+  },
+  {
+    "method": "GET",
+    "pattern": "/actuator/env",
+    "handler": "Actuator web endpoint 'env'",
+    "chain": "defaultChain",
+    "access": "permitAll",
+    "annotations": [],
+    "open": true
+  }
+]
+```
+
+An endpoint is not open if its method has an annotation such as `@PreAuthorize` that is checked, those are listed under
+`annotations`. `access` is `unsecured` if no authorization rule is checked at all. Each endpoint is tried with a sample
+path that has `x` for every path variable, so a rule for `/orders/{id:[0-9]+}` is not found. Functional endpoints and
+static resources are not listed.
+
+A test can make sure that no endpoint becomes public by accident, see [Testing](#testing).
 
 ## Secured methods
 
@@ -338,6 +374,11 @@ class SecurityRulesTests {
     }
 
     @Test
+    void newEndpointsAreNotPublicByAccident() {
+        assertThat(inspector).hasNoOpenEndpointsExcept("GET /api/products", "/login");
+    }
+
+    @Test
     void onlyAdminsCanDeleteUsers() {
         assertThat(inspector).request("DELETE", "/api/admin/users").isDenied();
         assertThat(inspector).request("DELETE", "/api/admin/users").withRoles("USER").isDenied();
@@ -363,6 +404,13 @@ Expected DELETE /api/admin/users for a user with [ROLE_USER] to be denied but 'a
 AuthorizationDecision [granted=true]
 ```
 
+`hasNoOpenEndpointsExcept` lists the endpoints that anonymous users can call although you did not expect it:
+
+```
+Expected these endpoints to need authentication but anonymous users can call them:
+- POST /api/orders (permitAll), handled by com.example.OrderController#create(Order)
+```
+
 ## Roadmap
 
 - [x] Actuator endpoint listing all chains, matchers and filters
@@ -371,6 +419,7 @@ AuthorizationDecision [granted=true]
 - [x] Web UI to browse chains and simulate requests
 - [x] Inventory of all authorization rules and `@PreAuthorize` methods, with a warning for ignored annotations
 - [x] Fluent test assertions: `assertThat(inspector).request("DELETE", "/api/admin/users").isDenied()`
+- [x] Inventory of all endpoints with their rule, and a test assertion against accidentally public ones
 - [x] WebFlux and Spring Boot 3 support, Maven Central release
 
 Ideas and bug reports are welcome in the [issues](https://github.com/nyszyedel/spring-security-inspector/issues).
