@@ -218,8 +218,7 @@ anonymous user can call it:
 An endpoint is not open if its method has an annotation such as `@PreAuthorize` that is checked, those are listed under
 `annotations`. `access` is `unsecured` if no authorization rule is checked at all. Each endpoint is tried with a sample
 path that has `x` for every path variable, so a rule for `/orders/{id:[0-9]+}` is not found. Functional endpoints and
-static resources are not listed, nor are Actuator endpoints on a separate `management.server.port`. A prefix from
-`spring.mvc.servlet.path` is not part of the paths. If a custom rule throws an exception for the sample request, `access`
+static resources are not listed, nor are Actuator endpoints on a separate `management.server.port`. If a custom rule throws an exception for the sample request, `access`
 starts with `unknown` and the endpoint does not count as open, as a real request would fail too.
 
 A test can make sure that no endpoint becomes public by accident, see [Testing](#testing).

@@ -76,6 +76,15 @@ class EndpointsTests {
 	}
 
 	@Test
+	void includesThePathOfTheDispatcherServlet() {
+		this.contextRunner.withPropertyValues("spring.mvc.servlet.path=/app")
+			.run((context) -> assertThat(context.getBean(SecurityFilterChainInspector.class).endpoints())
+				.filteredOn((endpoint) -> endpoint.handler().endsWith("#order(String)"))
+				.extracting(EndpointDescription::pattern, EndpointDescription::chain)
+				.containsExactly(tuple("/app/api/orders/{id}", "webChain")));
+	}
+
+	@Test
 	void copesWithRegularExpressionsAndFailingRules() {
 		new WebApplicationContextRunner()
 			.withConfiguration(AutoConfigurations.of(SecurityInspectorAutoConfiguration.class))
