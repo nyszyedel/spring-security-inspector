@@ -14,6 +14,7 @@ import org.springframework.security.web.server.MatcherSecurityWebFilterChain;
 import org.springframework.security.web.server.SecurityWebFilterChain;
 import org.springframework.security.web.server.WebFilterChainProxy;
 import org.springframework.security.web.server.authorization.AuthorizationWebFilter;
+import org.springframework.util.ClassUtils;
 import org.springframework.web.server.ServerWebExchange;
 import org.springframework.web.server.WebFilter;
 
@@ -28,6 +29,10 @@ import org.springframework.web.server.WebFilter;
 public class ReactiveSecurityFilterChainInspector implements SecurityFilterChainInspector {
 
 	private static final Duration TIMEOUT = Duration.ofSeconds(5);
+
+	private static final boolean HANDLER_MAPPINGS_PRESENT = ClassUtils.isPresent(
+			"org.springframework.web.reactive.result.method.RequestMappingInfoHandlerMapping",
+			ReactiveSecurityFilterChainInspector.class.getClassLoader());
 
 	private final ListableBeanFactory beanFactory;
 
@@ -89,6 +94,11 @@ public class ReactiveSecurityFilterChainInspector implements SecurityFilterChain
 	@Override
 	public List<SecuredMethodDescription> securedMethods() {
 		return SecuredMethods.of(this.beanFactory);
+	}
+
+	@Override
+	public List<EndpointDescription> endpoints() {
+		return HANDLER_MAPPINGS_PRESENT ? Endpoints.describe(ReactiveHandlerMappings.of(this.beanFactory), this) : List.of();
 	}
 
 	private List<SecurityWebFilterChain> filterChains() {

@@ -28,7 +28,9 @@ class ReactiveEndpointHttpTests {
 
 		assertThat(body).contains("\"beanName\":\"apiChain\"")
 			.contains("\"beanName\":\"defaultChain\"")
-			.contains("\"requestMatcher\":\"PathPattern [/api/**]\"");
+			.contains("\"requestMatcher\":\"PathPattern [/api/**]\"")
+			.contains("\"pattern\":\"/actuator/securityfilterchains\"")
+			.contains("\"pattern\":\"/api/admin/users/{id}\"");
 	}
 
 	@Test

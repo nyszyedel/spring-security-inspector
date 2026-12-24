@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.stream.Collectors;
 
+import io.github.nyszyedel.securityinspector.EndpointDescription;
 import io.github.nyszyedel.securityinspector.SecurityFilterChainDescription;
 import io.github.nyszyedel.securityinspector.SecurityFilterChainInspector;
 import io.github.nyszyedel.securityinspector.ShadowedSecurityFilterChain;
@@ -51,6 +52,33 @@ public class SecurityFilterChainInspectorAssert
 		if (!actualNames.equals(List.of(beanNames))) {
 			failWithMessage("Expected chains in order %s but they are tried in order %s", List.of(beanNames),
 					actualNames);
+		}
+		return this;
+	}
+
+	/**
+	 * Verifies that an anonymous user can call no endpoint except the given ones, so a new endpoint cannot become
+	 * public unnoticed.
+	 * @param allowed path patterns of endpoints that may be open, as they are written in the mapping, for example
+	 *                {@code /api/products}, or with an HTTP method, for example {@code GET /api/products}
+	 * @return this assertion
+	 * @see SecurityFilterChainInspector#endpoints()
+	 */
+	public SecurityFilterChainInspectorAssert hasNoOpenEndpointsExcept(String... allowed) {
+		isNotNull();
+		List<String> expected = List.of(allowed);
+		List<EndpointDescription> open = this.actual.endpoints()
+			.stream()
+			.filter(EndpointDescription::open)
+			.filter((endpoint) -> !expected.contains(endpoint.pattern())
+					&& !expected.contains(endpoint.method() + " " + endpoint.pattern()))
+			.toList();
+		if (!open.isEmpty()) {
+			failWithMessage("Expected these endpoints to need authentication but anonymous users can call them:%n%s",
+					open.stream()
+						.map((endpoint) -> "- " + endpoint.method() + " " + endpoint.pattern() + " (" + endpoint.access()
+								+ "), handled by " + endpoint.handler())
+						.collect(Collectors.joining(System.lineSeparator())));
 		}
 		return this;
 	}

@@ -17,6 +17,7 @@ import org.springframework.security.web.DefaultSecurityFilterChain;
 import org.springframework.security.web.FilterChainProxy;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.intercept.AuthorizationFilter;
+import org.springframework.util.ClassUtils;
 
 /**
  * {@link SecurityFilterChainInspector} for servlet applications. Reads the filter chains of the application's
@@ -28,6 +29,10 @@ import org.springframework.security.web.access.intercept.AuthorizationFilter;
 public class ServletSecurityFilterChainInspector implements SecurityFilterChainInspector {
 
 	static final String FILTER_CHAIN_PROXY_BEAN_NAME = "springSecurityFilterChain";
+
+	private static final boolean HANDLER_MAPPINGS_PRESENT = ClassUtils.isPresent(
+			"org.springframework.web.servlet.mvc.method.RequestMappingInfoHandlerMapping",
+			ServletSecurityFilterChainInspector.class.getClassLoader());
 
 	private final ListableBeanFactory beanFactory;
 
@@ -93,6 +98,11 @@ public class ServletSecurityFilterChainInspector implements SecurityFilterChainI
 	@Override
 	public List<SecuredMethodDescription> securedMethods() {
 		return SecuredMethods.of(this.beanFactory);
+	}
+
+	@Override
+	public List<EndpointDescription> endpoints() {
+		return HANDLER_MAPPINGS_PRESENT ? Endpoints.describe(ServletHandlerMappings.of(this.beanFactory), this) : List.of();
 	}
 
 	private List<SecurityFilterChain> filterChains() {

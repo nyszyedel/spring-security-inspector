@@ -20,7 +20,7 @@ final class RequestPatterns {
 	private static final Pattern MVC_OR_ANT_PATTERN = Pattern
 		.compile("(?:Mvc|Ant) \\[pattern='([^']+)'(?:, servletPath='[^']*')?(?:, ([A-Z]+))?");
 
-	private static final List<String> ALL_METHODS = List.of("GET", "POST", "PUT", "DELETE");
+	static final List<String> ALL_METHODS = List.of("GET", "POST", "PUT", "DELETE");
 
 	private RequestPatterns() {
 	}

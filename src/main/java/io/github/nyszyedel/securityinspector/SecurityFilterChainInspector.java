@@ -44,4 +44,15 @@ public interface SecurityFilterChainInspector {
 	 */
 	List<SecuredMethodDescription> securedMethods();
 
+	/**
+	 * Lists the controller methods and Actuator endpoints with the authorization rule that applies to them, and
+	 * whether an anonymous user can call them.
+	 * <p>
+	 * Each endpoint is checked with a sample path that has {@code x} for every path variable, so rules that expect
+	 * a certain value there, such as {@code /orders/{id:[0-9]+}}, are not found. Functional endpoints and static
+	 * resources are not listed.
+	 * @return endpoints sorted by path pattern
+	 */
+	List<EndpointDescription> endpoints();
+
 }

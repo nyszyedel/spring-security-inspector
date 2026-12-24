@@ -127,7 +127,7 @@ final class SecuredMethods {
 		return name;
 	}
 
-	private static String signature(Method method) {
+	static String signature(Method method) {
 		return Arrays.stream(method.getParameterTypes())
 			.map(Class::getSimpleName)
 			.collect(Collectors.joining(", ", method.getName() + "(", ")"));
