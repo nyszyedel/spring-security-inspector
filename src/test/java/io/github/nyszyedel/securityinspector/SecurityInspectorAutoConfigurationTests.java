@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.test.context.FilteredClassLoader;
+import org.springframework.boot.test.context.runner.ReactiveWebApplicationContextRunner;
 import org.springframework.boot.test.context.runner.WebApplicationContextRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -72,8 +73,26 @@ class SecurityInspectorAutoConfigurationTests {
 
 	@Test
 	void backsOffWithoutSpringSecurityOnClasspath() {
-		this.contextRunner.withClassLoader(new FilteredClassLoader(FilterChainProxy.class))
-			.run((context) -> assertThat(context).doesNotHaveBean(SecurityFilterChainInspector.class));
+		this.contextRunner.withClassLoader(new FilteredClassLoader("org.springframework.security"))
+			.withPropertyValues("management.endpoints.web.exposure.include=*")
+			.run((context) -> assertThat(context).hasNotFailed()
+				.doesNotHaveBean(SecurityFilterChainInspector.class)
+				.doesNotHaveBean(ShadowedChainsLogger.class)
+				.doesNotHaveBean(SecurityFilterChainsEndpoint.class));
+	}
+
+	/**
+	 * {@link FilterChainProxy} cannot be loaded in a WebFlux application, because the servlet API is missing.
+	 */
+	@Test
+	void inspectsWebFluxApplicationsWithoutServletApi() {
+		new ReactiveWebApplicationContextRunner()
+			.withConfiguration(AutoConfigurations.of(SecurityInspectorAutoConfiguration.class))
+			.withClassLoader(new FilteredClassLoader(FilterChainProxy.class))
+			.withPropertyValues("management.endpoints.web.exposure.include=*")
+			.run((context) -> assertThat(context).hasSingleBean(ReactiveSecurityFilterChainInspector.class)
+				.hasSingleBean(ShadowedChainsLogger.class)
+				.hasSingleBean(SecurityFilterChainsEndpoint.class));
 	}
 
 	@Test

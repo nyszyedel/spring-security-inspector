@@ -12,16 +12,19 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.security.web.FilterChainProxy;
+import org.springframework.security.web.WebAttributes;
 import org.springframework.security.web.server.WebFilterChainProxy;
 
 /**
  * Registers the {@link SecurityFilterChainInspector} for servlet or WebFlux applications, startup warnings for
  * shadowed chains and ignored method security annotations and, when Actuator is present, the
  * {@link SecurityFilterChainsEndpoint} and the {@link SecurityInspectorUiEndpoint}.
+ * <p>
+ * {@link WebAttributes} stands for Spring Security on the classpath, because most of its web classes cannot be loaded
+ * in a WebFlux application without the servlet API.
  */
 @AutoConfiguration
-@ConditionalOnClass(FilterChainProxy.class)
+@ConditionalOnClass(WebAttributes.class)
 @ConditionalOnWebApplication
 public class SecurityInspectorAutoConfiguration {
 
