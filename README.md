@@ -89,6 +89,7 @@ SecurityFilterChain defaultChain(HttpSecurity http) throws Exception {
     }
   ],
   "shadowed": [],
+  "shadowedRules": [],
   "securedMethods": [],
   "endpoints": []
 }
@@ -169,6 +170,31 @@ The same findings are listed under `shadowed` in the endpoint response. Detectio
 
 ```properties
 security-inspector.warn-shadowed-chains=false
+```
+
+## Shadowed rules
+
+The same happens within a chain, because the first matching rule decides:
+
+```java
+http.authorizeHttpRequests((requests) -> requests
+    .requestMatchers("/api/**").authenticated()
+    .requestMatchers("/api/admin/**").hasRole("ADMIN")  // never applies
+    .anyRequest().denyAll());
+```
+
+Every logged-in user can call `/api/admin/**`. The inspector warns at startup and lists the rule under
+`shadowedRules`:
+
+```
+WARN  hasRole('ADMIN') for /api/admin/** in SecurityFilterChain 'apiChain' never applies: authenticated for
+      PathPattern [/api/**] comes first and matches the same requests. Move the more specific rule up.
+```
+
+Rules that require the same as the earlier one are not reported. Turn the warning off with:
+
+```properties
+security-inspector.warn-shadowed-rules=false
 ```
 
 ## Authorization rules
@@ -371,6 +397,7 @@ class SecurityRulesTests {
     @Test
     void chainsAreTriedInTheRightOrder() {
         assertThat(inspector).hasNoShadowedChains()
+            .hasNoShadowedRules()
             .hasChainsInOrder("adminChain", "apiChain", "defaultChain");
     }
 
@@ -442,6 +469,7 @@ inside of them is not noticed.
 - [x] Actuator endpoint listing all chains, matchers and filters
 - [x] Request simulator: which chain handles a request, and is the user allowed?
 - [x] Startup warning for shadowed chains (e.g. `/api/**` registered before `/api/admin/**`)
+- [x] Warning for authorization rules that never apply because an earlier rule matches first
 - [x] Web UI to browse chains and simulate requests
 - [x] Inventory of all authorization rules and `@PreAuthorize` methods, with a warning for ignored annotations
 - [x] Fluent test assertions: `assertThat(inspector).request("DELETE", "/api/admin/users").isDenied()`

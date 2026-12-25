@@ -75,7 +75,8 @@ public class ReactiveSecurityFilterChainInspector implements SecurityFilterChain
 		for (int i = 1; i < chains.size(); i++) {
 			SecurityWebFilterChain chain = chains.get(i);
 			for (RequestPatterns.RequestPattern pattern : RequestPatterns.of(requestMatcher(chain))) {
-				List<ServerWebExchange> exchanges = exchanges(pattern).stream()
+				List<ServerWebExchange> exchanges = pattern.requests(SimulatedExchange::create)
+					.stream()
 					.filter((exchange) -> matches(chain, exchange))
 					.toList();
 				for (int j = 0; j < i && !exchanges.isEmpty(); j++) {
@@ -86,6 +87,21 @@ public class ReactiveSecurityFilterChainInspector implements SecurityFilterChain
 						break;
 					}
 				}
+			}
+		}
+		return shadowed;
+	}
+
+	@Override
+	public List<ShadowedAuthorizationRule> shadowedRules() {
+		List<SecurityWebFilterChain> chains = filterChains();
+		Map<String, SecurityWebFilterChain> chainBeans = chainBeans();
+		List<ShadowedAuthorizationRule> shadowed = new ArrayList<>();
+		for (int i = 0; i < chains.size(); i++) {
+			ReactiveAuthorizationManager<?> manager = authorizationManager(webFilters(chains.get(i)));
+			if (manager != null) {
+				shadowed.addAll(ShadowedRules.find(beanName(chains.get(i), chainBeans), i,
+						ReactiveAuthorizationRules.rules(manager), SimulatedExchange::create));
 			}
 		}
 		return shadowed;
@@ -114,16 +130,6 @@ public class ReactiveSecurityFilterChainInspector implements SecurityFilterChain
 
 	private Map<String, SecurityWebFilterChain> chainBeans() {
 		return this.beanFactory.getBeansOfType(SecurityWebFilterChain.class);
-	}
-
-	private static List<ServerWebExchange> exchanges(RequestPatterns.RequestPattern pattern) {
-		List<ServerWebExchange> exchanges = new ArrayList<>();
-		for (String method : pattern.methods()) {
-			for (String path : pattern.paths()) {
-				exchanges.add(SimulatedExchange.create(method, path));
-			}
-		}
-		return exchanges;
 	}
 
 	private static boolean matches(SecurityWebFilterChain chain, ServerWebExchange exchange) {

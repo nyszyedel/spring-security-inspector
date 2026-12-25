@@ -8,6 +8,7 @@ import java.util.stream.Collectors;
 import io.github.nyszyedel.securityinspector.EndpointDescription;
 import io.github.nyszyedel.securityinspector.SecurityFilterChainDescription;
 import io.github.nyszyedel.securityinspector.SecurityFilterChainInspector;
+import io.github.nyszyedel.securityinspector.ShadowedAuthorizationRule;
 import io.github.nyszyedel.securityinspector.ShadowedSecurityFilterChain;
 import org.assertj.core.api.AbstractAssert;
 
@@ -32,6 +33,22 @@ public class SecurityFilterChainInspectorAssert
 		if (!shadowed.isEmpty()) {
 			failWithMessage("Expected no shadowed chains but found:%n%s", shadowed.stream()
 				.map((chain) -> "- " + chain.message())
+				.collect(Collectors.joining(System.lineSeparator())));
+		}
+		return this;
+	}
+
+	/**
+	 * Verifies that every authorization rule can apply, so no rule comes after one that matches the same requests.
+	 * @return this assertion
+	 * @see SecurityFilterChainInspector#shadowedRules()
+	 */
+	public SecurityFilterChainInspectorAssert hasNoShadowedRules() {
+		isNotNull();
+		List<ShadowedAuthorizationRule> shadowed = this.actual.shadowedRules();
+		if (!shadowed.isEmpty()) {
+			failWithMessage("Expected no shadowed rules but found:%n%s", shadowed.stream()
+				.map((rule) -> "- " + rule.message())
 				.collect(Collectors.joining(System.lineSeparator())));
 		}
 		return this;

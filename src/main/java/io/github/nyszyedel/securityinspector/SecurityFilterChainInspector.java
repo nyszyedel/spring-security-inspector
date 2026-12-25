@@ -36,6 +36,16 @@ public interface SecurityFilterChainInspector {
 	List<ShadowedSecurityFilterChain> shadowedChains();
 
 	/**
+	 * Finds authorization rules that never apply because an earlier rule of the same chain matches their requests
+	 * first, for example {@code requestMatchers("/api/admin/**").hasRole("ADMIN")} after
+	 * {@code requestMatchers("/api/**").authenticated()}. Rules that require the same as the earlier one are left out.
+	 * <p>
+	 * Like {@link #shadowedChains()} this covers path patterns.
+	 * @return shadowed patterns in the order of the chains and rules; empty if every rule can apply
+	 */
+	List<ShadowedAuthorizationRule> shadowedRules();
+
+	/**
 	 * Finds bean methods guarded by {@code @PreAuthorize}, {@code @PostAuthorize}, {@code @PreFilter},
 	 * {@code @PostFilter}, {@code @Secured}, {@code @RolesAllowed}, {@code @PermitAll} or {@code @DenyAll}.
 	 * <p>

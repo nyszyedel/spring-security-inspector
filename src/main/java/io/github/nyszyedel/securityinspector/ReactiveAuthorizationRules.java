@@ -42,6 +42,13 @@ final class ReactiveAuthorizationRules {
 			.orElse(null);
 	}
 
+	static List<ShadowedRules.Rule<ServerWebExchange>> rules(ReactiveAuthorizationManager<?> manager) {
+		return entries(manager).stream()
+			.map((entry) -> new ShadowedRules.Rule<ServerWebExchange>(describe(entry),
+					(exchange) -> matches(entry.getMatcher(), exchange)))
+			.toList();
+	}
+
 	private static boolean matches(ServerWebExchangeMatcher matcher, ServerWebExchange exchange) {
 		ServerWebExchangeMatcher.MatchResult result = matcher.matches(exchange).block(TIMEOUT);
 		return result != null && result.isMatch();

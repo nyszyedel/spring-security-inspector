@@ -262,6 +262,21 @@
 		}
 	}
 
+	function renderShadowedRules(shadowed) {
+		if (shadowed.length === 0) return;
+		const container = document.getElementById('shadowed');
+		container.append(element('h2', null, 'Rules that never apply'));
+		for (const entry of shadowed) {
+			const warning = element('div', 'warning');
+			warning.append(element('strong', null, entry.rule.access), ' for ', element('code', null, entry.pattern), ' in ',
+				element('strong', null, entry.chain || 'chain ' + entry.order), ' never applies: ',
+				element('strong', null, entry.shadowedBy.access), ' for ',
+				element('code', null, entry.shadowedBy.requestMatcher),
+				' comes first and matches the same requests. Move the more specific rule up.');
+			container.append(warning);
+		}
+	}
+
 	async function load() {
 		const summary = document.getElementById('summary');
 		try {
@@ -274,9 +289,11 @@
 				chains.append(renderChain(chain, patterns));
 			}
 			renderShadowed(report.shadowed);
+			renderShadowedRules(report.shadowedRules);
 			renderEndpoints(report.endpoints);
 			renderSecuredMethods(report.securedMethods);
 			summary.textContent = report.chains.length + ' filter chains, ' + report.shadowed.length + ' shadowed, '
+				+ (report.shadowedRules.length > 0 ? report.shadowedRules.length + ' rules that never apply, ' : '')
 				+ report.endpoints.length + ' endpoints, ' + report.endpoints.filter((endpoint) => endpoint.open).length
 				+ ' open, ' + report.securedMethods.length + ' secured methods';
 		}

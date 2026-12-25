@@ -43,6 +43,13 @@ final class AuthorizationRules {
 			.orElse(null);
 	}
 
+	static List<ShadowedRules.Rule<HttpServletRequest>> rules(AuthorizationManager<?> manager) {
+		return entries(manager).stream()
+			.map((entry) -> new ShadowedRules.Rule<HttpServletRequest>(describe(entry),
+					entry.getRequestMatcher()::matches))
+			.toList();
+	}
+
 	private static List<RequestMatcherEntry<?>> entries(AuthorizationManager<?> manager) {
 		if (manager instanceof ObservationAuthorizationManager<?>
 				&& PrivateFields.read(manager, "delegate") instanceof AuthorizationManager<?> delegate) {

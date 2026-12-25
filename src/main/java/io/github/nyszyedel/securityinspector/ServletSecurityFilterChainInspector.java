@@ -79,7 +79,9 @@ public class ServletSecurityFilterChainInspector implements SecurityFilterChainI
 				continue;
 			}
 			for (RequestPatterns.RequestPattern pattern : RequestPatterns.of(String.valueOf(chain.getRequestMatcher()))) {
-				List<HttpServletRequest> requests = requests(pattern, servletContext).stream()
+				List<HttpServletRequest> requests = pattern
+					.requests((method, path) -> SimulatedRequest.create(method, path, servletContext))
+					.stream()
 					.filter(chain::matches)
 					.toList();
 				for (int j = 0; j < i && !requests.isEmpty(); j++) {
@@ -90,6 +92,23 @@ public class ServletSecurityFilterChainInspector implements SecurityFilterChainI
 						break;
 					}
 				}
+			}
+		}
+		return shadowed;
+	}
+
+	@Override
+	public List<ShadowedAuthorizationRule> shadowedRules() {
+		List<SecurityFilterChain> chains = filterChains();
+		Map<String, SecurityFilterChain> chainBeans = this.beanFactory.getBeansOfType(SecurityFilterChain.class);
+		ServletContext servletContext = servletContext();
+		List<ShadowedAuthorizationRule> shadowed = new ArrayList<>();
+		for (int i = 0; i < chains.size(); i++) {
+			AuthorizationManager<HttpServletRequest> manager = authorizationManager(chains.get(i));
+			if (manager != null) {
+				shadowed.addAll(ShadowedRules.find(beanName(chains.get(i), chainBeans), i,
+						AuthorizationRules.rules(manager),
+						(method, path) -> SimulatedRequest.create(method, path, servletContext)));
 			}
 		}
 		return shadowed;
@@ -111,17 +130,6 @@ public class ServletSecurityFilterChainInspector implements SecurityFilterChainI
 		}
 		Object filter = this.beanFactory.getBean(FILTER_CHAIN_PROXY_BEAN_NAME);
 		return (filter instanceof FilterChainProxy proxy) ? proxy.getFilterChains() : List.of();
-	}
-
-	private static List<HttpServletRequest> requests(RequestPatterns.RequestPattern pattern,
-			ServletContext servletContext) {
-		List<HttpServletRequest> requests = new ArrayList<>();
-		for (String method : pattern.methods()) {
-			for (String path : pattern.paths()) {
-				requests.add(SimulatedRequest.create(method, path, servletContext));
-			}
-		}
-		return requests;
 	}
 
 	private ServletContext servletContext() {

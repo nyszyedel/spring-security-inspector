@@ -17,7 +17,7 @@ import org.springframework.security.web.server.WebFilterChainProxy;
 
 /**
  * Registers the {@link SecurityFilterChainInspector} for servlet or WebFlux applications, startup warnings for
- * shadowed chains and ignored method security annotations and, when Actuator is present, the
+ * shadowed chains and rules, ignored method security annotations and, when Actuator is present, the
  * {@link SecurityFilterChainsEndpoint} and the {@link SecurityInspectorUiEndpoint}.
  * <p>
  * {@link WebAttributes} stands for Spring Security on the classpath, because most of its web classes cannot be loaded
@@ -69,6 +69,12 @@ public class SecurityInspectorAutoConfiguration {
 	@ConditionalOnBooleanProperty(name = "security-inspector.warn-shadowed-chains", matchIfMissing = true)
 	ShadowedChainsLogger shadowedChainsLogger(SecurityFilterChainInspector inspector) {
 		return new ShadowedChainsLogger(inspector);
+	}
+
+	@Bean
+	@ConditionalOnBooleanProperty(name = "security-inspector.warn-shadowed-rules", matchIfMissing = true)
+	ShadowedRulesLogger shadowedRulesLogger(SecurityFilterChainInspector inspector) {
+		return new ShadowedRulesLogger(inspector);
 	}
 
 	@Configuration(proxyBeanMethods = false)

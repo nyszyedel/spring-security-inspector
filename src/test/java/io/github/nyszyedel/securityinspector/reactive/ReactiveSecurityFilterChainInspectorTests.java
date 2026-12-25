@@ -49,6 +49,16 @@ class ReactiveSecurityFilterChainInspectorTests {
 	}
 
 	@Test
+	void findsRulesThatNeverApply() {
+		this.contextRunner.withUserConfiguration(ShadowedRuleConfiguration.class)
+			.run((context) -> assertThat(context.getBean(SecurityFilterChainInspector.class).shadowedRules())
+				.singleElement()
+				.satisfies((rule) -> assertThat(rule.message())
+					.startsWith("hasRole('ADMIN') for /api/admin/** in SecurityFilterChain 'chain' never applies: "
+							+ "authenticated for PathPattern [/api/**] comes first")));
+	}
+
+	@Test
 	void describesChainsInProxyOrder() {
 		this.contextRunner.withUserConfiguration(ApiAndDefaultConfiguration.class).run((context) -> {
 			List<SecurityFilterChainDescription> chains = context.getBean(SecurityFilterChainInspector.class)
@@ -220,6 +230,24 @@ class ReactiveSecurityFilterChainInspectorTests {
 		SecurityWebFilterChain adminChain(ServerHttpSecurity http) {
 			return http.securityMatcher(ServerWebExchangeMatchers.pathMatchers("/api/admin/**"))
 				.authorizeExchange((exchanges) -> exchanges.anyExchange().hasRole("ADMIN"))
+				.build();
+		}
+
+	}
+
+	@Configuration(proxyBeanMethods = false)
+	@EnableWebFluxSecurity
+	static class ShadowedRuleConfiguration {
+
+		@Bean
+		SecurityWebFilterChain chain(ServerHttpSecurity http) {
+			return http
+				.authorizeExchange((exchanges) -> exchanges.pathMatchers("/api/**")
+					.authenticated()
+					.pathMatchers("/api/admin/**")
+					.hasRole("ADMIN")
+					.anyExchange()
+					.denyAll())
 				.build();
 		}
 
