@@ -1,9 +1,12 @@
 package io.github.nyszyedel.securityinspector;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.test.context.runner.WebApplicationContextRunner;
@@ -108,6 +111,41 @@ class EndpointsTests {
 						"Expected these endpoints to need authentication but anonymous users can call them:")
 				.withMessageContaining("- GET /api/products (permitAll), handled by ")
 				.withMessageNotContaining("/home");
+		});
+	}
+
+	@Test
+	void comparesTheEndpointsWithASnapshot(@TempDir Path directory) {
+		Path file = directory.resolve("security/snapshot.txt");
+		this.contextRunner.run((context) -> {
+			SecurityFilterChainInspector inspector = context.getBean(SecurityFilterChainInspector.class);
+
+			assertThatExceptionOfType(AssertionError.class)
+				.isThrownBy(() -> assertThat(inspector).matchesSnapshot(file))
+				.withMessageStartingWith("Created the snapshot");
+			assertThat(inspector).matchesSnapshot(file);
+			assertThat(Files.readString(file)).contains("\nPOST /api/products -> hasRole('ADMIN')\n",
+					"\nGET /reports -> permitAll + @PreAuthorize(\"hasRole('ANALYST')\")\n",
+					"\nANY /home -> permitAll [open]\n");
+
+			Files.writeString(file, Files.readString(file)
+				.replace("POST /api/products -> hasRole('ADMIN')", "POST /api/products -> hasRole('OWNER')")
+				.replace("ANY /home -> permitAll [open]\n", "")
+				.replace("\n", "\r\n"));
+			assertThatExceptionOfType(AssertionError.class)
+				.isThrownBy(() -> assertThat(inspector).matchesSnapshot(file))
+				.withMessageContaining(String.join(System.lineSeparator(),
+						"- POST /api/products -> hasRole('OWNER')", "+ POST /api/products -> hasRole('ADMIN')",
+						"+ ANY /home -> permitAll [open]"));
+
+			System.setProperty("security-inspector.update-snapshot", "true");
+			try {
+				assertThat(inspector).matchesSnapshot(file);
+			}
+			finally {
+				System.clearProperty("security-inspector.update-snapshot");
+			}
+			assertThat(inspector).matchesSnapshot(file);
 		});
 	}
 

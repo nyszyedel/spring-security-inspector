@@ -412,6 +412,31 @@ Expected these endpoints to need authentication but anonymous users can call the
 - POST /api/orders (permitAll), handled by com.example.OrderController#create(Order)
 ```
 
+### Security snapshot
+
+`matchesSnapshot` compares all endpoints with a text file in your repository:
+
+```java
+@Test
+void accessRulesAreReviewed() {
+    assertThat(inspector).matchesSnapshot(Path.of("src/test/resources/security-snapshot.txt"));
+}
+```
+
+The first run creates the file, one line for each endpoint. Commit it, and from then on every change of the access
+rules shows up in the pull request, even if somebody only moved a matcher:
+
+```
+The endpoints do not match the snapshot src/test/resources/security-snapshot.txt:
+- DELETE /api/orders/{id} -> hasRole('ADMIN')
++ DELETE /api/orders/{id} -> authenticated
++ GET /api/orders/export -> permitAll [open]
+```
+
+If the change is intended, run `mvn test -Dsecurity-inspector.update-snapshot=true` and commit the new file. With
+Gradle, pass the system property on to the test task. Custom rules appear with their class name only, so a change
+inside of them is not noticed.
+
 ## Roadmap
 
 - [x] Actuator endpoint listing all chains, matchers and filters
@@ -421,6 +446,7 @@ Expected these endpoints to need authentication but anonymous users can call the
 - [x] Inventory of all authorization rules and `@PreAuthorize` methods, with a warning for ignored annotations
 - [x] Fluent test assertions: `assertThat(inspector).request("DELETE", "/api/admin/users").isDenied()`
 - [x] Inventory of all endpoints with their rule, and a test assertion against accidentally public ones
+- [x] Security snapshot: a reviewed file with the rule of every endpoint
 - [x] WebFlux and Spring Boot 3 support, Maven Central release
 
 Ideas and bug reports are welcome in the [issues](https://github.com/nyszyedel/spring-security-inspector/issues).

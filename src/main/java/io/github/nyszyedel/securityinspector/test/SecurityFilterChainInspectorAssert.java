@@ -1,5 +1,6 @@
 package io.github.nyszyedel.securityinspector.test;
 
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Objects;
 import java.util.stream.Collectors;
@@ -79,6 +80,37 @@ public class SecurityFilterChainInspectorAssert
 						.map((endpoint) -> "- " + endpoint.method() + " " + endpoint.pattern() + " (" + endpoint.access()
 								+ "), handled by " + endpoint.handler())
 						.collect(Collectors.joining(System.lineSeparator())));
+		}
+		return this;
+	}
+
+	/**
+	 * Verifies that every endpoint requires what the given file says. A new, removed or changed endpoint fails the
+	 * test until the file is updated, so each change of the access rules shows up in the code review.
+	 * <p>
+	 * The file is created if it does not exist, which fails the test once. To accept a change run the tests with
+	 * {@code -Dsecurity-inspector.update-snapshot=true}.
+	 * @param file snapshot to compare with, for example {@code Path.of("src/test/resources/security-snapshot.txt")}
+	 * @return this assertion
+	 * @see SecurityFilterChainInspector#endpoints()
+	 */
+	public SecurityFilterChainInspectorAssert matchesSnapshot(Path file) {
+		isNotNull();
+		EndpointSnapshot snapshot = new EndpointSnapshot(file, this.actual.endpoints());
+		if (Boolean.getBoolean(EndpointSnapshot.UPDATE_PROPERTY)) {
+			snapshot.write();
+			return this;
+		}
+		if (snapshot.isMissing()) {
+			snapshot.write();
+			failWithMessage("Created the snapshot %s. Review and commit it, then run the test again.", file);
+		}
+		List<String> differences = snapshot.differences();
+		if (!differences.isEmpty()) {
+			failWithMessage(
+					"The endpoints do not match the snapshot %s:%n%s%n%nIf the change is intended, run the tests with"
+							+ " -D%s=true and commit the file.",
+					file, String.join(System.lineSeparator(), differences), EndpointSnapshot.UPDATE_PROPERTY);
 		}
 		return this;
 	}
