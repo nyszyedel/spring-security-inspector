@@ -82,7 +82,8 @@ final class EndpointSnapshot {
 	}
 
 	private static String pattern(String difference) {
-		return difference.split(" ", 4)[2];
+		String[] parts = difference.split(" ", 4);
+		return (parts.length > 2) ? parts[2] : "";
 	}
 
 	private static String line(EndpointDescription endpoint) {

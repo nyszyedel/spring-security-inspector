@@ -1,5 +1,7 @@
 package io.github.nyszyedel.securityinspector.test;
 
+import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 
@@ -28,6 +30,15 @@ class EndpointSnapshotTests {
 		snapshot("@facade.allowed()").write();
 		assertThat(snapshot("@decade.allowed()").differences()).containsExactly("- GET /a -> @facade.allowed()",
 				"+ GET /a -> @decade.allowed()");
+	}
+
+	@Test
+	void reportsUnresolvedMergeConflicts() throws IOException {
+		snapshot("authenticated").write();
+		Path file = this.directory.resolve("snapshot.txt");
+		Files.writeString(file, "<<<<<<< HEAD\n" + Files.readString(file) + "=======\n>>>>>>> main\n");
+		assertThat(snapshot("authenticated").differences()).containsExactlyInAnyOrder("- <<<<<<< HEAD", "- =======",
+				"- >>>>>>> main");
 	}
 
 	private EndpointSnapshot snapshot(String access) {
