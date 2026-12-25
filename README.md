@@ -120,7 +120,8 @@ With an `apiChain` that requires `hasRole("ADMIN")` for `/api/admin/**`:
   },
   "rule": { "requestMatcher": "PathPattern [/api/admin/**]", "access": "hasRole('ADMIN')" },
   "granted": false,
-  "decision": "AuthorityAuthorizationDecision [granted=false, authorities=[ROLE_ADMIN]]"
+  "decision": "AuthorityAuthorizationDecision [granted=false, authorities=[ROLE_ADMIN]]",
+  "csrfTokenRequired": true
 }
 ```
 
@@ -133,6 +134,14 @@ With an `apiChain` that requires `hasRole("ADMIN")` for `/api/admin/**`:
 `rule` is the first authorization rule that matches, the one Spring Security applies. Without `roles` and `authorities` the request is simulated for an anonymous user. If no chain matches,
 `chain` is `null`. The simulated request only carries method and path, so matchers that check headers,
 parameters or the remote address will not match.
+
+`csrfTokenRequired` explains many a 403: such a request is rejected without a CSRF token even if `granted` is `true`.
+For a webhook or another client without a session, exclude the path with `csrf.ignoringRequestMatchers(...)` and keep
+it that way with a test:
+
+```java
+assertThat(inspector).request("POST", "/webhooks/payment").isGranted().requiresNoCsrfToken();
+```
 
 ## CORS
 

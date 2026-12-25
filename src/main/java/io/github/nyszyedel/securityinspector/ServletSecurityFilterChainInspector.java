@@ -18,6 +18,8 @@ import org.springframework.security.web.DefaultSecurityFilterChain;
 import org.springframework.security.web.FilterChainProxy;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.intercept.AuthorizationFilter;
+import org.springframework.security.web.csrf.CsrfFilter;
+import org.springframework.security.web.util.matcher.RequestMatcher;
 import org.springframework.util.ClassUtils;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
@@ -66,7 +68,8 @@ public class ServletSecurityFilterChainInspector implements SecurityFilterChainI
 						this.beanFactory.getBeansOfType(SecurityFilterChain.class));
 				AuthorizationResult result = authorize(chain, request, authorities);
 				return new SecurityRequestSimulation(method, path, authorities, description, matchingRule(chain, request),
-						(result != null) ? result.isGranted() : null, (result != null) ? result.toString() : null);
+						(result != null) ? result.isGranted() : null, (result != null) ? result.toString() : null)
+					.withCsrfTokenRequired(requiresCsrfToken(chain, request));
 			}
 		}
 		return new SecurityRequestSimulation(method, path, authorities, null, null, null, null);
@@ -109,6 +112,13 @@ public class ServletSecurityFilterChainInspector implements SecurityFilterChainI
 	 */
 	private static boolean answersPreflight(SecurityFilterChain chain) {
 		return filterNames(chain).contains("org.springframework.web.filter.PreFlightRequestFilter");
+	}
+
+	private static boolean requiresCsrfToken(SecurityFilterChain chain, HttpServletRequest request) {
+		CsrfFilter filter = filter(chain, CsrfFilter.class);
+		return filter != null
+				&& PrivateFields.read(filter, "requireCsrfProtectionMatcher") instanceof RequestMatcher matcher
+				&& matcher.matches(request);
 	}
 
 	private static boolean isDenied(SecurityFilterChain chain, HttpServletRequest request) {

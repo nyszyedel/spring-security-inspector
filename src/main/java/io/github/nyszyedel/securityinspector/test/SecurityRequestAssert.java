@@ -86,6 +86,22 @@ public class SecurityRequestAssert {
 	}
 
 	/**
+	 * @return assertions for the simulated request
+	 * @see SecurityRequestSimulationAssert#requiresCsrfToken()
+	 */
+	public SecurityRequestSimulationAssert requiresCsrfToken() {
+		return simulate().requiresCsrfToken();
+	}
+
+	/**
+	 * @return assertions for the simulated request
+	 * @see SecurityRequestSimulationAssert#requiresNoCsrfToken()
+	 */
+	public SecurityRequestSimulationAssert requiresNoCsrfToken() {
+		return simulate().requiresNoCsrfToken();
+	}
+
+	/**
 	 * Verifies that a page from another origin can send the request with JavaScript.
 	 * @param origin origin of the page, for example {@code https://shop.example.com}
 	 * @param headers headers the page sets, for example {@code Authorization}

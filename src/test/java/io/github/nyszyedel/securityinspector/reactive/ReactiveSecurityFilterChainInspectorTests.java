@@ -164,6 +164,16 @@ class ReactiveSecurityFilterChainInspectorTests {
 	}
 
 	@Test
+	void tellsWhetherACsrfTokenIsRequired() {
+		this.contextRunner.withUserConfiguration(ApiOnlyConfiguration.class).run((context) -> {
+			SecurityFilterChainInspector inspector = context.getBean(SecurityFilterChainInspector.class);
+
+			assertThat(inspector.simulate("POST", "/api/orders", List.of()).csrfTokenRequired()).isTrue();
+			assertThat(inspector.simulate("GET", "/api/orders", List.of()).csrfTokenRequired()).isFalse();
+		});
+	}
+
+	@Test
 	void simulatesCors() {
 		this.contextRunner.withUserConfiguration(CorsConfigured.class).run((context) -> {
 			SecurityFilterChainInspector inspector = context.getBean(SecurityFilterChainInspector.class);

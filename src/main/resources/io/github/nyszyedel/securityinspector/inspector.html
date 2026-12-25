@@ -357,6 +357,9 @@
 		else if (simulation.granted === null) {
 			result.append(element('div', 'decision muted', 'The chain has no AuthorizationFilter, so no authorization rules are checked.'));
 		}
+		if (simulation.csrfTokenRequired) {
+			result.append(element('div', 'decision', 'Needs a CSRF token, without one the answer is 403 even if access is granted.'));
+		}
 		renderCors(result, simulation.cors);
 	}
 

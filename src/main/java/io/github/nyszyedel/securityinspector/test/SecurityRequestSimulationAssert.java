@@ -60,6 +60,31 @@ public class SecurityRequestSimulationAssert
 		return hasDecision(false);
 	}
 
+	/**
+	 * Verifies that the request is rejected without a CSRF token, even if access is granted.
+	 * @return this assertion
+	 */
+	public SecurityRequestSimulationAssert requiresCsrfToken() {
+		return hasCsrfTokenRequired(true);
+	}
+
+	/**
+	 * Verifies that the request works without a CSRF token, for example the call of a webhook.
+	 * @return this assertion
+	 */
+	public SecurityRequestSimulationAssert requiresNoCsrfToken() {
+		return hasCsrfTokenRequired(false);
+	}
+
+	private SecurityRequestSimulationAssert hasCsrfTokenRequired(boolean required) {
+		isNotNull();
+		if (Boolean.TRUE.equals(this.actual.csrfTokenRequired()) != required) {
+			failWithMessage("Expected %s to require %s CSRF token but it requires %s", request(), required ? "a" : "no",
+					required ? "none" : "one");
+		}
+		return this;
+	}
+
 	private SecurityRequestSimulationAssert hasDecision(boolean granted) {
 		isNotNull();
 		String expected = granted ? "granted" : "denied";

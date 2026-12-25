@@ -14,6 +14,8 @@ import org.springframework.security.web.server.MatcherSecurityWebFilterChain;
 import org.springframework.security.web.server.SecurityWebFilterChain;
 import org.springframework.security.web.server.WebFilterChainProxy;
 import org.springframework.security.web.server.authorization.AuthorizationWebFilter;
+import org.springframework.security.web.server.csrf.CsrfWebFilter;
+import org.springframework.security.web.server.util.matcher.ServerWebExchangeMatcher;
 import org.springframework.util.ClassUtils;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.reactive.CorsConfigurationSource;
@@ -67,7 +69,8 @@ public class ReactiveSecurityFilterChainInspector implements SecurityFilterChain
 				AuthorizationResult result = authorize(chain, exchange, authorities);
 				return new SecurityRequestSimulation(method, path, authorities, describe(i, chain, chainBeans()),
 						matchingRule(chain, exchange), (result != null) ? result.isGranted() : null,
-						(result != null) ? result.toString() : null);
+						(result != null) ? result.toString() : null)
+					.withCsrfTokenRequired(requiresCsrfToken(chain, exchange));
 			}
 		}
 		return new SecurityRequestSimulation(method, path, authorities, null, null, null, null);
@@ -178,6 +181,17 @@ public class ReactiveSecurityFilterChainInspector implements SecurityFilterChain
 
 	private static boolean matches(SecurityWebFilterChain chain, ServerWebExchange exchange) {
 		return Boolean.TRUE.equals(chain.matches(exchange).block(TIMEOUT));
+	}
+
+	private static boolean requiresCsrfToken(SecurityWebFilterChain chain, ServerWebExchange exchange) {
+		for (WebFilter filter : webFilters(chain)) {
+			if (filter instanceof CsrfWebFilter
+					&& PrivateFields.read(filter, "requireCsrfProtectionMatcher") instanceof ServerWebExchangeMatcher matcher) {
+				ServerWebExchangeMatcher.MatchResult result = matcher.matches(exchange).block(TIMEOUT);
+				return result != null && result.isMatch();
+			}
+		}
+		return false;
 	}
 
 	private static SecurityFilterChainDescription describe(int order, SecurityWebFilterChain chain,
