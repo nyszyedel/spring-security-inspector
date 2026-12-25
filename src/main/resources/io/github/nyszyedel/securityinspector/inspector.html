@@ -81,6 +81,10 @@
 			<input id="roles" placeholder="USER, ADMIN (empty for an anonymous user)">
 			<label for="authorities">Authorities</label>
 			<input id="authorities" placeholder="SCOPE_read">
+			<label for="origin">Origin</label>
+			<input id="origin" placeholder="https://shop.example.com (checks CORS for a page from there)">
+			<label for="headers">Headers</label>
+			<input id="headers" placeholder="Authorization, Content-Type (set by that page)">
 			<span></span>
 			<button type="submit">Simulate</button>
 		</form>
@@ -323,6 +327,7 @@
 			line.append(element('span', 'badge neutral', 'NO CHAIN'));
 			line.append(document.createTextNode(' No filter chain matches, Spring Security does not handle this request.'));
 			result.append(line);
+			renderCors(result, simulation.cors);
 			return;
 		}
 		const matched = document.querySelector('.chain[data-order="' + simulation.chain.order + '"]');
@@ -352,13 +357,23 @@
 		else if (simulation.granted === null) {
 			result.append(element('div', 'decision muted', 'The chain has no AuthorizationFilter, so no authorization rules are checked.'));
 		}
+		renderCors(result, simulation.cors);
+	}
+
+	function renderCors(result, cors) {
+		if (!cors) return;
+		const line = element('div', 'decision');
+		const [style, label] = cors.allowed === null ? ['neutral', 'CORS UNKNOWN']
+			: cors.allowed ? ['granted', 'CORS ALLOWED'] : ['denied', 'CORS BLOCKED'];
+		line.append(element('span', 'badge ' + style, label), ' for ', element('strong', null, cors.origin), ': ' + cors.explanation);
+		result.append(line);
 	}
 
 	document.getElementById('simulate').addEventListener('submit', async (event) => {
 		event.preventDefault();
 		const path = document.getElementById('path').value.trim();
 		const query = new URLSearchParams({ method: document.getElementById('method').value });
-		for (const name of ['roles', 'authorities']) {
+		for (const name of ['roles', 'authorities', 'origin', 'headers']) {
 			const value = document.getElementById(name).value.trim();
 			if (value) query.set(name, value);
 		}

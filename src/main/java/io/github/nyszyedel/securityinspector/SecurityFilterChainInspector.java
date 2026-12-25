@@ -27,6 +27,17 @@ public interface SecurityFilterChainInspector {
 	SecurityRequestSimulation simulate(String method, String path, List<String> authorities);
 
 	/**
+	 * Finds out whether a page from another origin can send a request with JavaScript. If the browser would ask
+	 * with an {@code OPTIONS} request first, this preflight is simulated.
+	 * @param origin origin of the page, for example {@code https://shop.example.com}
+	 * @param method HTTP method, for example {@code DELETE}
+	 * @param path request path without context path
+	 * @param headers headers the page sets, for example {@code Authorization}, or {@code Content-Type} for JSON
+	 * @return whether CORS allows the request, and why
+	 */
+	CorsSimulation simulateCors(String origin, String method, String path, List<String> headers);
+
+	/**
 	 * Finds request patterns of chains that never receive requests because an earlier chain matches them first,
 	 * for example {@code /api/admin/**} registered after {@code /api/**}.
 	 * <p>

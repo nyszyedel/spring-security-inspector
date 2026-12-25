@@ -3,6 +3,7 @@ package io.github.nyszyedel.securityinspector.test;
 import java.util.ArrayList;
 import java.util.List;
 
+import io.github.nyszyedel.securityinspector.CorsSimulation;
 import io.github.nyszyedel.securityinspector.SecurityFilterChainInspector;
 
 /**
@@ -82,6 +83,37 @@ public class SecurityRequestAssert {
 	 */
 	public SecurityRequestSimulationAssert isDenied() {
 		return simulate().isDenied();
+	}
+
+	/**
+	 * Verifies that a page from another origin can send the request with JavaScript.
+	 * @param origin origin of the page, for example {@code https://shop.example.com}
+	 * @param headers headers the page sets, for example {@code Authorization}
+	 * @return this assertion
+	 */
+	public SecurityRequestAssert allowsOrigin(String origin, String... headers) {
+		return hasCors(true, origin, headers);
+	}
+
+	/**
+	 * Verifies that CORS blocks the request of a page from another origin.
+	 * @param origin origin of the page, for example {@code https://evil.example.com}
+	 * @param headers headers the page sets, for example {@code Authorization}
+	 * @return this assertion
+	 */
+	public SecurityRequestAssert blocksOrigin(String origin, String... headers) {
+		return hasCors(false, origin, headers);
+	}
+
+	private SecurityRequestAssert hasCors(boolean allowed, String origin, String... headers) {
+		CorsSimulation cors = this.inspector.simulateCors(origin, this.method, this.path, List.of(headers));
+		if (!Boolean.valueOf(allowed).equals(cors.allowed())) {
+			throw new AssertionError("Expected %s %s from %s to be %s by CORS but %s: %s".formatted(this.method, this.path,
+					origin, allowed ? "allowed" : "blocked",
+					(cors.allowed() == null) ? "it cannot be told" : allowed ? "it is blocked" : "it is allowed",
+					cors.explanation()));
+		}
+		return this;
 	}
 
 	private SecurityRequestSimulationAssert simulate() {

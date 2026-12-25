@@ -134,6 +134,36 @@ With an `apiChain` that requires `hasRole("ADMIN")` for `/api/admin/**`:
 `chain` is `null`. The simulated request only carries method and path, so matchers that check headers,
 parameters or the remote address will not match.
 
+## CORS
+
+Add the origin of a page to find out whether its JavaScript can send the request, and the headers it sets:
+
+```
+GET /actuator/securityfilterchains/api/orders?method=DELETE&origin=https://shop.example.com&headers=Authorization
+```
+
+```json
+"cors": {
+  "origin": "https://shop.example.com",
+  "headers": ["Authorization"],
+  "allowed": false,
+  "explanation": "SecurityFilterChain 'apiChain' has no CORS support and rejects the preflight, because browsers send it without credentials. Add http.cors(Customizer.withDefaults())."
+}
+```
+
+The browser asks with an `OPTIONS` request first, the preflight, and this is the request that is simulated. Besides a
+missing `http.cors()` the explanation names an origin, method or header that is not allowed, a path without any CORS
+configuration, and `*` combined with `allowCredentials`. `@CrossOrigin` and `addCorsMappings` of Spring MVC are
+taken into account. With WebFlux only the configuration of Spring Security can be read, otherwise `allowed` is `null`.
+
+In a test:
+
+```java
+assertThat(inspector).request("DELETE", "/api/orders")
+    .allowsOrigin("https://shop.example.com", "Authorization")
+    .blocksOrigin("https://evil.example.com");
+```
+
 ## Shadowed chains
 
 Chains are tried in order and the first match wins. A specific chain registered after a broader one never sees a
@@ -483,6 +513,7 @@ inside of them is not noticed.
 - [x] Fluent test assertions: `assertThat(inspector).request("DELETE", "/api/admin/users").isDenied()`
 - [x] Inventory of all endpoints with their rule, and a test assertion against accidentally public ones
 - [x] Security snapshot: a reviewed file with the rule of every endpoint
+- [x] CORS check: can a page from another origin send the request, and if not, why?
 - [x] WebFlux and Spring Boot 3 support, Maven Central release
 
 Ideas and bug reports are welcome in the [issues](https://github.com/nyszyedel/spring-security-inspector/issues).

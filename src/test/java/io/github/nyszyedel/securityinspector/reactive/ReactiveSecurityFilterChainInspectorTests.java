@@ -3,6 +3,7 @@ package io.github.nyszyedel.securityinspector.reactive;
 import java.util.List;
 
 import io.github.nyszyedel.securityinspector.AuthorizationRuleDescription;
+import io.github.nyszyedel.securityinspector.CorsSimulation;
 import io.github.nyszyedel.securityinspector.ReactiveSecurityFilterChainInspector;
 import io.github.nyszyedel.securityinspector.SecurityFilterChainDescription;
 import io.github.nyszyedel.securityinspector.SecurityFilterChainInspector;
@@ -30,6 +31,7 @@ import org.springframework.security.core.userdetails.User;
 import org.springframework.security.web.server.SecurityWebFilterChain;
 import org.springframework.security.web.server.authorization.AuthorizationWebFilter;
 import org.springframework.security.web.server.util.matcher.ServerWebExchangeMatchers;
+import org.springframework.web.cors.CorsConfiguration;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
@@ -156,9 +158,45 @@ class ReactiveSecurityFilterChainInspectorTests {
 				SecurityFilterChainsEndpoint endpoint = context.getBean(SecurityFilterChainsEndpoint.class);
 
 				assertThat(endpoint.securityFilterChains().chains()).hasSize(2);
-				assertThat(endpoint.simulate(new String[] { "api", "admin", "users" }, "delete", "ADMIN", null)
+				assertThat(endpoint.simulate(new String[] { "api", "admin", "users" }, "delete", "ADMIN", null, null, null)
 					.granted()).isTrue();
 			});
+	}
+
+	@Test
+	void simulatesCors() {
+		this.contextRunner.withUserConfiguration(CorsConfigured.class).run((context) -> {
+			SecurityFilterChainInspector inspector = context.getBean(SecurityFilterChainInspector.class);
+
+			assertThat(cors(inspector, "https://shop.example.com", "DELETE").allowed()).isTrue();
+			assertThat(cors(inspector, "https://evil.example.com", "DELETE").allowed()).isFalse();
+		});
+		this.contextRunner.withUserConfiguration(ApiOnlyConfiguration.class).run((context) -> {
+			SecurityFilterChainInspector inspector = context.getBean(SecurityFilterChainInspector.class);
+
+			assertThat(cors(inspector, "https://shop.example.com", "DELETE").explanation())
+				.startsWith("SecurityFilterChain 'apiChain' has no CORS support");
+			assertThat(cors(inspector, "https://shop.example.com", "GET").allowed()).isNull();
+		});
+	}
+
+	private static CorsSimulation cors(SecurityFilterChainInspector inspector, String origin, String method) {
+		return inspector.simulateCors(origin, method, "/api/orders", List.of());
+	}
+
+	@Configuration(proxyBeanMethods = false)
+	static class CorsConfigured extends UsersConfiguration {
+
+		@Bean
+		SecurityWebFilterChain chain(ServerHttpSecurity http) {
+			CorsConfiguration configuration = new CorsConfiguration();
+			configuration.setAllowedOrigins(List.of("https://shop.example.com"));
+			configuration.setAllowedMethods(List.of("DELETE"));
+			return http.cors((cors) -> cors.configurationSource((exchange) -> configuration))
+				.authorizeExchange((exchanges) -> exchanges.anyExchange().authenticated())
+				.build();
+		}
+
 	}
 
 	@Configuration(proxyBeanMethods = false)

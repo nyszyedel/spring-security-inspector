@@ -15,6 +15,10 @@ import org.springframework.security.web.server.SecurityWebFilterChain;
 import org.springframework.security.web.server.WebFilterChainProxy;
 import org.springframework.security.web.server.authorization.AuthorizationWebFilter;
 import org.springframework.util.ClassUtils;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.reactive.CorsConfigurationSource;
+import org.springframework.web.cors.reactive.CorsWebFilter;
+import org.springframework.web.cors.reactive.PreFlightRequestWebFilter;
 import org.springframework.web.server.ServerWebExchange;
 import org.springframework.web.server.WebFilter;
 
@@ -29,6 +33,8 @@ import org.springframework.web.server.WebFilter;
 public class ReactiveSecurityFilterChainInspector implements SecurityFilterChainInspector {
 
 	private static final Duration TIMEOUT = Duration.ofSeconds(5);
+
+	private static final String LEFT_TO_WEBFLUX = "Spring Security leaves CORS to Spring WebFlux, for example to @CrossOrigin.";
 
 	private static final boolean HANDLER_MAPPINGS_PRESENT = ClassUtils.isPresent(
 			"org.springframework.web.reactive.result.method.RequestMappingInfoHandlerMapping",
@@ -65,6 +71,41 @@ public class ReactiveSecurityFilterChainInspector implements SecurityFilterChain
 			}
 		}
 		return new SecurityRequestSimulation(method, path, authorities, null, null, null, null);
+	}
+
+	/**
+	 * Configurations of Spring WebFlux itself, such as {@code @CrossOrigin}, cannot be read. The result is unknown if
+	 * they decide.
+	 */
+	@Override
+	public CorsSimulation simulateCors(String origin, String method, String path, List<String> headers) {
+		CorsRequest cors = new CorsRequest(origin, method, path, headers);
+		ServerWebExchange first = SimulatedExchange.create(cors.firstMethod(), path, cors.preflightHeaders());
+		SecurityWebFilterChain chain = filterChains().stream()
+			.filter((candidate) -> matches(candidate, first))
+			.findFirst()
+			.orElse(null);
+		List<WebFilter> filters = (chain != null) ? webFilters(chain) : List.of();
+		for (WebFilter filter : filters) {
+			if (filter instanceof CorsWebFilter
+					&& PrivateFields.read(filter, "configSource") instanceof CorsConfigurationSource source) {
+				CorsConfiguration configuration = source.getCorsConfiguration(first);
+				return (configuration != null || cors.needsPreflight()) ? cors.check(configuration)
+						: cors.unknown(LEFT_TO_WEBFLUX);
+			}
+		}
+		if (this.beanFactory.getBeanNamesForType(CorsWebFilter.class).length > 0) {
+			return cors.unknown("The application has a CorsWebFilter outside of Spring Security. It only answers a "
+					+ "preflight if it is ordered before Spring Security.");
+		}
+		boolean answersPreflight = filters.stream().anyMatch(PreFlightRequestWebFilter.class::isInstance);
+		if (chain != null && cors.needsPreflight() && !answersPreflight) {
+			AuthorizationResult result = authorize(chain, first, List.of());
+			if (result != null && !result.isGranted()) {
+				return cors.blocked(CorsRequest.missingSupport(beanName(chain, chainBeans())));
+			}
+		}
+		return cors.unknown(LEFT_TO_WEBFLUX);
 	}
 
 	@Override

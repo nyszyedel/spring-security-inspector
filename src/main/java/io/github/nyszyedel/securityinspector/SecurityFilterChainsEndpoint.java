@@ -37,18 +37,27 @@ public class SecurityFilterChainsEndpoint {
 	 * @param method HTTP method, {@code GET} if absent
 	 * @param roles comma-separated roles, {@code ROLE_} is added if missing; anonymous user if absent
 	 * @param authorities comma-separated authorities used as they are, for example {@code SCOPE_read}
+	 * @param origin origin of a page that sends the request with JavaScript, to check CORS as well
+	 * @param headers comma-separated headers that the page sets, for example {@code Authorization}
 	 * @return what Spring Security would do with the request
 	 */
 	@ReadOperation
 	public SecurityRequestSimulation simulate(@Selector(match = Selector.Match.ALL_REMAINING) String[] path,
-			@Nullable String method, @Nullable String roles, @Nullable String authorities) {
+			@Nullable String method, @Nullable String roles, @Nullable String authorities,
+			@Nullable String origin, @Nullable String headers) {
 		List<String> granted = new ArrayList<>();
 		for (String role : StringUtils.tokenizeToStringArray(roles, ",")) {
 			granted.add(role.startsWith("ROLE_") ? role : "ROLE_" + role);
 		}
 		granted.addAll(List.of(StringUtils.tokenizeToStringArray(authorities, ",")));
 		String httpMethod = StringUtils.hasText(method) ? method.toUpperCase() : "GET";
-		return this.inspector.simulate(httpMethod, "/" + String.join("/", path), granted);
+		String requestPath = "/" + String.join("/", path);
+		SecurityRequestSimulation simulation = this.inspector.simulate(httpMethod, requestPath, granted);
+		if (!StringUtils.hasText(origin)) {
+			return simulation;
+		}
+		return simulation.withCors(this.inspector.simulateCors(origin.strip(), httpMethod, requestPath,
+				List.of(StringUtils.tokenizeToStringArray(headers, ","))));
 	}
 
 	/**

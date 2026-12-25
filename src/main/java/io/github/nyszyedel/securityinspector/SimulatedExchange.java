@@ -28,6 +28,12 @@ final class SimulatedExchange {
 	}
 
 	static ServerWebExchange create(String method, String path) {
+		return create(method, path, Map.of());
+	}
+
+	static ServerWebExchange create(String method, String path, Map<String, String> headerValues) {
+		HttpHeaders headers = new HttpHeaders();
+		headerValues.forEach(headers::set);
 		URI uri = URI.create("http://localhost" + path);
 		HttpMethod httpMethod = HttpMethod.valueOf(method);
 		RequestPath requestPath = RequestPath.parse(uri.getRawPath(), "");
@@ -36,7 +42,7 @@ final class SimulatedExchange {
 			case "getMethod" -> httpMethod;
 			case "getURI" -> uri;
 			case "getPath" -> requestPath;
-			case "getHeaders" -> new HttpHeaders();
+			case "getHeaders" -> headers;
 			case "getQueryParams", "getCookies" -> new LinkedMultiValueMap<>();
 			case "getId" -> "simulation";
 			case "getAttributes" -> requestAttributes;

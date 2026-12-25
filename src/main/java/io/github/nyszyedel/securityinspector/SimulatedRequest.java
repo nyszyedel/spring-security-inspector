@@ -3,7 +3,9 @@ package io.github.nyszyedel.securityinspector;
 import java.lang.reflect.Proxy;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 
 import jakarta.servlet.DispatcherType;
 import jakarta.servlet.ServletContext;
@@ -46,6 +48,13 @@ final class SimulatedRequest {
 	}
 
 	static HttpServletRequest create(String method, String path, ServletContext servletContext) {
+		return create(method, path, Map.of(), servletContext);
+	}
+
+	static HttpServletRequest create(String method, String path, Map<String, String> headers,
+			ServletContext servletContext) {
+		Map<String, String> headerValues = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+		headerValues.putAll(headers);
 		Map<String, Object> attributes = new HashMap<>();
 		return (HttpServletRequest) Proxy.newProxyInstance(SimulatedRequest.class.getClassLoader(),
 				new Class<?>[] { HttpServletRequest.class }, (proxy, invoked, args) -> switch (invoked.getName()) {
@@ -62,8 +71,12 @@ final class SimulatedRequest {
 					case "getAttribute" -> attributes.get((String) args[0]);
 					case "setAttribute" -> attributes.put((String) args[0], args[1]);
 					case "removeAttribute" -> attributes.remove((String) args[0]);
-					case "getAttributeNames", "getHeaderNames", "getParameterNames", "getHeaders" ->
-						Collections.emptyEnumeration();
+					case "getHeader" -> headerValues.get((String) args[0]);
+					case "getHeaders" -> headerValues.containsKey((String) args[0])
+							? Collections.enumeration(List.of(headerValues.get((String) args[0])))
+							: Collections.emptyEnumeration();
+					case "getHeaderNames" -> Collections.enumeration(headerValues.keySet());
+					case "getAttributeNames", "getParameterNames" -> Collections.emptyEnumeration();
 					case "getParameterMap" -> Map.of();
 					case "toString" -> method + " " + path;
 					case "hashCode" -> System.identityHashCode(proxy);

@@ -85,7 +85,7 @@ class SecurityRequestSimulationTests {
 		this.contextRunner.withPropertyValues("management.endpoints.web.exposure.include=securityfilterchains")
 			.run((context) -> {
 				SecurityRequestSimulation simulation = context.getBean(SecurityFilterChainsEndpoint.class)
-					.simulate(new String[] { "api", "admin", "users" }, null, "ADMIN, ROLE_USER", "SCOPE_read");
+					.simulate(new String[] { "api", "admin", "users" }, null, "ADMIN, ROLE_USER", "SCOPE_read", null, null);
 
 				assertThat(simulation.method()).isEqualTo("GET");
 				assertThat(simulation.path()).isEqualTo("/api/admin/users");

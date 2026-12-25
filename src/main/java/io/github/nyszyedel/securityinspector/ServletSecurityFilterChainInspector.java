@@ -10,6 +10,7 @@ import jakarta.servlet.ServletContext;
 import jakarta.servlet.http.HttpServletRequest;
 
 import org.springframework.beans.factory.ListableBeanFactory;
+import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.security.authorization.AuthorizationManager;
 import org.springframework.security.authorization.AuthorizationResult;
 import org.springframework.security.core.Authentication;
@@ -18,6 +19,9 @@ import org.springframework.security.web.FilterChainProxy;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.intercept.AuthorizationFilter;
 import org.springframework.util.ClassUtils;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.filter.CorsFilter;
 
 /**
  * {@link SecurityFilterChainInspector} for servlet applications. Reads the filter chains of the application's
@@ -66,6 +70,58 @@ public class ServletSecurityFilterChainInspector implements SecurityFilterChainI
 			}
 		}
 		return new SecurityRequestSimulation(method, path, authorities, null, null, null, null);
+	}
+
+	@Override
+	public CorsSimulation simulateCors(String origin, String method, String path, List<String> headers) {
+		CorsRequest cors = new CorsRequest(origin, method, path, headers);
+		HttpServletRequest first = SimulatedRequest.create(cors.firstMethod(), path, cors.preflightHeaders(),
+				servletContext());
+		SecurityFilterChain chain = filterChains().stream()
+			.filter((candidate) -> candidate.matches(first))
+			.findFirst()
+			.orElse(null);
+		CorsFilter filter = (chain != null) ? filter(chain, CorsFilter.class) : null;
+		if (filter != null && PrivateFields.read(filter, "configSource") instanceof CorsConfigurationSource source) {
+			CorsConfiguration configuration = source.getCorsConfiguration(first);
+			if (configuration != null || cors.needsPreflight()) {
+				return cors.check(configuration);
+			}
+		}
+		if (filter == null && hasOwnCorsFilter()) {
+			return cors.unknown("The application has a CorsFilter outside of Spring Security. It only answers a preflight "
+					+ "if it is ordered before Spring Security.");
+		}
+		if (chain != null && cors.needsPreflight() && !answersPreflight(chain) && isDenied(chain, first)) {
+			return cors.blocked(CorsRequest.missingSupport(
+					beanName(chain, this.beanFactory.getBeansOfType(SecurityFilterChain.class))));
+		}
+		if (!HANDLER_MAPPINGS_PRESENT) {
+			return cors.unknown("Spring Security leaves CORS to the application.");
+		}
+		HttpServletRequest preflight = SimulatedRequest.create("OPTIONS", path, cors.preflightHeaders(),
+				servletContext());
+		return cors.check(ServletHandlerMappings.corsConfiguration(this.beanFactory, preflight));
+	}
+
+	/**
+	 * Since Spring Security 7.1 a chain can ask Spring MVC for the answer, with a filter that older versions lack.
+	 */
+	private static boolean answersPreflight(SecurityFilterChain chain) {
+		return filterNames(chain).contains("org.springframework.web.filter.PreFlightRequestFilter");
+	}
+
+	private static boolean isDenied(SecurityFilterChain chain, HttpServletRequest request) {
+		AuthorizationResult result = authorize(chain, request, List.of());
+		return result != null && !result.isGranted();
+	}
+
+	private boolean hasOwnCorsFilter() {
+		return this.beanFactory.getBeanNamesForType(CorsFilter.class).length > 0
+				|| this.beanFactory.getBeansOfType(FilterRegistrationBean.class)
+					.values()
+					.stream()
+					.anyMatch((registration) -> registration.getFilter() instanceof CorsFilter);
 	}
 
 	@Override
@@ -162,12 +218,12 @@ public class ServletSecurityFilterChainInspector implements SecurityFilterChainI
 	}
 
 	private static AuthorizationManager<HttpServletRequest> authorizationManager(SecurityFilterChain chain) {
-		for (Filter filter : chain.getFilters()) {
-			if (filter instanceof AuthorizationFilter authorizationFilter) {
-				return authorizationFilter.getAuthorizationManager();
-			}
-		}
-		return null;
+		AuthorizationFilter filter = filter(chain, AuthorizationFilter.class);
+		return (filter != null) ? filter.getAuthorizationManager() : null;
+	}
+
+	private static <T extends Filter> T filter(SecurityFilterChain chain, Class<T> type) {
+		return chain.getFilters().stream().filter(type::isInstance).map(type::cast).findFirst().orElse(null);
 	}
 
 	private static String beanName(SecurityFilterChain chain, Map<String, SecurityFilterChain> chainBeans) {
