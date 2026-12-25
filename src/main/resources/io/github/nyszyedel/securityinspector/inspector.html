@@ -299,7 +299,8 @@
 			renderEndpoints(report.endpoints);
 			renderSecuredMethods(report.securedMethods);
 			summary.textContent = report.chains.length + ' filter chains, ' + report.shadowed.length + ' shadowed, '
-				+ (report.shadowedRules.length > 0 ? report.shadowedRules.length + ' rules that never apply, ' : '')
+				+ (report.shadowedRules.length > 0 ? report.shadowedRules.length
+					+ (report.shadowedRules.length === 1 ? ' rule that never applies, ' : ' rules that never apply, ') : '')
 				+ report.endpoints.length + ' endpoints, ' + report.endpoints.filter((endpoint) => endpoint.open).length
 				+ ' open, ' + report.securedMethods.length + ' secured methods';
 		}
