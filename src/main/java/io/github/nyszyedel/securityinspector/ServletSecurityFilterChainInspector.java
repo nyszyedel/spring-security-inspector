@@ -106,8 +106,10 @@ public class ServletSecurityFilterChainInspector implements SecurityFilterChainI
 		for (int i = 0; i < chains.size(); i++) {
 			AuthorizationManager<HttpServletRequest> manager = authorizationManager(chains.get(i));
 			if (manager != null) {
-				shadowed.addAll(ShadowedRules.find(beanName(chains.get(i), chainBeans), i,
-						AuthorizationRules.rules(manager),
+				SecurityFilterChain chain = chains.get(i);
+				shadowed.addAll(ShadowedRules.find(
+						new ShadowedRules.Chain<>(beanName(chain, chainBeans), i, requestMatcher(chain), chain::matches,
+								AuthorizationRules.rules(manager)),
 						(method, path) -> SimulatedRequest.create(method, path, servletContext)));
 			}
 		}

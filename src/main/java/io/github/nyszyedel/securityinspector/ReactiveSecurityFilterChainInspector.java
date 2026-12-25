@@ -100,8 +100,11 @@ public class ReactiveSecurityFilterChainInspector implements SecurityFilterChain
 		for (int i = 0; i < chains.size(); i++) {
 			ReactiveAuthorizationManager<?> manager = authorizationManager(webFilters(chains.get(i)));
 			if (manager != null) {
-				shadowed.addAll(ShadowedRules.find(beanName(chains.get(i), chainBeans), i,
-						ReactiveAuthorizationRules.rules(manager), SimulatedExchange::create));
+				SecurityWebFilterChain chain = chains.get(i);
+				shadowed.addAll(ShadowedRules.find(
+						new ShadowedRules.Chain<>(beanName(chain, chainBeans), i, requestMatcher(chain),
+								(exchange) -> matches(chain, exchange), ReactiveAuthorizationRules.rules(manager)),
+						SimulatedExchange::create));
 			}
 		}
 		return shadowed;

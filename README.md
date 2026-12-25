@@ -191,6 +191,14 @@ WARN  hasRole('ADMIN') for /api/admin/** in SecurityFilterChain 'apiChain' never
       PathPattern [/api/**] comes first and matches the same requests. Move the more specific rule up.
 ```
 
+A rule for paths that the chain does not handle has no effect either, for example `/admin/**` in a chain with
+`securityMatcher("/api/**")`. The inspector reports it the same way:
+
+```
+WARN  hasRole('ADMIN') for /admin/** in SecurityFilterChain 'apiChain' never applies: the chain only handles
+      PathPattern [/api/**]. Move the rule to the chain that handles these requests.
+```
+
 Rules that require the same as the earlier one are not reported. Turn the warning off with:
 
 ```properties

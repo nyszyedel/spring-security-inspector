@@ -269,10 +269,16 @@
 		for (const entry of shadowed) {
 			const warning = element('div', 'warning');
 			warning.append(element('strong', null, entry.rule.access), ' for ', element('code', null, entry.pattern), ' in ',
-				element('strong', null, entry.chain || 'chain ' + entry.order), ' never applies: ',
-				element('strong', null, entry.shadowedBy.access), ' for ',
-				element('code', null, entry.shadowedBy.requestMatcher),
-				' comes first and matches the same requests. Move the more specific rule up.');
+				element('strong', null, entry.chain || 'chain ' + entry.order), ' never applies: ');
+			if (entry.shadowedBy === null) {
+				warning.append('the chain only handles ', element('code', null, entry.chainMatcher),
+					'. Move the rule to the chain that handles these requests.');
+			}
+			else {
+				warning.append(element('strong', null, entry.shadowedBy.access), ' for ',
+					element('code', null, entry.shadowedBy.requestMatcher),
+					' comes first and matches the same requests. Move the more specific rule up.');
+			}
 			container.append(warning);
 		}
 	}

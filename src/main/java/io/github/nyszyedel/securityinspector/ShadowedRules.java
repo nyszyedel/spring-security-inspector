@@ -6,7 +6,7 @@ import java.util.function.BiFunction;
 import java.util.function.Predicate;
 
 /**
- * Finds authorization rules that never apply, by checking sample requests against the rules before them.
+ * Finds authorization rules that never apply, by checking sample requests against the chain and the rules before them.
  */
 final class ShadowedRules {
 
@@ -14,33 +14,46 @@ final class ShadowedRules {
 	}
 
 	/**
-	 * @param rules rules of a chain in the order they are checked
+	 * @param chain chain with the rules in the order they are checked
 	 * @param requests creates a request from HTTP method and path
 	 */
-	static <R> List<ShadowedAuthorizationRule> find(String chain, int order, List<Rule<R>> rules,
-			BiFunction<String, String, R> requests) {
+	static <R> List<ShadowedAuthorizationRule> find(Chain<R> chain, BiFunction<String, String, R> requests) {
+		List<Rule<R>> rules = chain.rules();
 		List<ShadowedAuthorizationRule> shadowed = new ArrayList<>();
-		for (int i = 1; i < rules.size(); i++) {
+		for (int i = 0; i < rules.size(); i++) {
 			AuthorizationRuleDescription rule = rules.get(i).description();
 			for (RequestPatterns.RequestPattern pattern : RequestPatterns.of(rule.requestMatcher())) {
-				Rule<R> earlier = shadowing(rules.get(i), rules.subList(0, i), pattern.requests(requests));
+				List<R> samples = pattern.requests(requests).stream().filter(rules.get(i).matcher()).toList();
+				if (samples.isEmpty()) {
+					continue;
+				}
+				if (isOutside(chain, samples)) {
+					shadowed.add(new ShadowedAuthorizationRule(chain.beanName(), chain.order(), chain.requestMatcher(),
+							pattern.label(), rule, null));
+					continue;
+				}
+				Rule<R> earlier = shadowing(rules.subList(0, i), samples);
 				if (earlier != null && !earlier.description().access().equals(rule.access())) {
-					shadowed.add(new ShadowedAuthorizationRule(chain, order, pattern.label(), rule,
-							earlier.description()));
+					shadowed.add(new ShadowedAuthorizationRule(chain.beanName(), chain.order(), chain.requestMatcher(),
+							pattern.label(), rule, earlier.description()));
 				}
 			}
 		}
 		return shadowed;
 	}
 
-	private static <R> Rule<R> shadowing(Rule<R> rule, List<Rule<R>> earlierRules, List<R> samples) {
-		List<R> matching = samples.stream().filter(rule.matcher()).toList();
-		if (matching.isEmpty()) {
-			return null;
-		}
+	/**
+	 * A combination with "and" may ask for a header that sample requests do not have.
+	 */
+	private static <R> boolean isOutside(Chain<R> chain, List<R> samples) {
+		return isPathBased(chain.requestMatcher()) && !chain.requestMatcher().contains("And")
+				&& samples.stream().noneMatch(chain.matcher());
+	}
+
+	private static <R> Rule<R> shadowing(List<Rule<R>> earlierRules, List<R> samples) {
 		return earlierRules.stream()
 			.filter((earlier) -> isPathBased(earlier.description().requestMatcher()))
-			.filter((earlier) -> matching.stream().allMatch(earlier.matcher()))
+			.filter((earlier) -> samples.stream().allMatch(earlier.matcher()))
 			.findFirst()
 			.orElse(null);
 	}
@@ -50,6 +63,16 @@ final class ShadowedRules {
 	 */
 	private static boolean isPathBased(String requestMatcher) {
 		return !requestMatcher.contains("Not") && !RequestPatterns.of(requestMatcher).isEmpty();
+	}
+
+	/**
+	 * @param beanName bean name, or {@code null}
+	 * @param order position in the proxy
+	 * @param requestMatcher description of the request matcher
+	 * @param matcher whether the chain handles a request
+	 * @param rules rules in the order they are checked
+	 */
+	record Chain<R>(String beanName, int order, String requestMatcher, Predicate<R> matcher, List<Rule<R>> rules) {
 	}
 
 	/**

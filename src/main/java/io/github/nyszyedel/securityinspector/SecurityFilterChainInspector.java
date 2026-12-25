@@ -39,6 +39,8 @@ public interface SecurityFilterChainInspector {
 	 * Finds authorization rules that never apply because an earlier rule of the same chain matches their requests
 	 * first, for example {@code requestMatchers("/api/admin/**").hasRole("ADMIN")} after
 	 * {@code requestMatchers("/api/**").authenticated()}. Rules that require the same as the earlier one are left out.
+	 * Rules for requests that the chain does not handle are found as well, for example {@code /admin/**} in a chain
+	 * with {@code securityMatcher("/api/**")}.
 	 * <p>
 	 * Like {@link #shadowedChains()} this covers path patterns.
 	 * @return shadowed patterns in the order of the chains and rules; empty if every rule can apply

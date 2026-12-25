@@ -12,6 +12,7 @@ import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -48,6 +49,14 @@ class ShadowedRulesTests {
 				.withMessageContaining("- hasRole('ADMIN') for /api/admin/** in SecurityFilterChain 'chain' never "
 						+ "applies: authenticated for PathPattern [/api/**] comes first");
 		});
+	}
+
+	@Test
+	void findsRulesOutsideOfTheirChain() {
+		run(OutsideOfChain.class, (inspector) -> assertThat(inspector.shadowedRules())
+			.extracting(ShadowedAuthorizationRule::message)
+			.containsExactly("hasRole('ADMIN') for /admin/** in SecurityFilterChain 'apiChain' never applies: the chain "
+					+ "only handles PathPattern [/api/**]. Move the rule to the chain that handles these requests."));
 	}
 
 	@Test
@@ -93,6 +102,36 @@ class ShadowedRulesTests {
 				.authenticated()
 				.anyRequest()
 				.denyAll());
+		}
+
+	}
+
+	@Configuration(proxyBeanMethods = false)
+	@EnableWebSecurity
+	static class OutsideOfChain {
+
+		@Bean
+		@Order(1)
+		SecurityFilterChain apiChain(HttpSecurity http) throws Exception {
+			return ShadowedRulesTests.chain(http.securityMatcher(pathPattern("/api/**")),
+					(requests) -> requests.requestMatchers(pathPattern("/admin/**"))
+						.hasRole("ADMIN")
+						.requestMatchers(pathPattern("/api/orders/**"))
+						.hasRole("SALES")
+						.anyRequest()
+						.authenticated());
+		}
+
+		@Bean
+		@Order(2)
+		SecurityFilterChain tokenChain(HttpSecurity http) throws Exception {
+			return ShadowedRulesTests.chain(
+					http.securityMatcher(new AndRequestMatcher(pathPattern("/token/**"),
+							new RequestHeaderRequestMatcher("Authorization"))),
+					(requests) -> requests.requestMatchers(pathPattern("/token/admin/**"))
+						.hasRole("ADMIN")
+						.anyRequest()
+						.authenticated());
 		}
 
 	}
