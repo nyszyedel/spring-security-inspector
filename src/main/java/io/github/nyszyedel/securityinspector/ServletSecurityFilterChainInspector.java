@@ -18,6 +18,10 @@ import org.springframework.security.web.DefaultSecurityFilterChain;
 import org.springframework.security.web.FilterChainProxy;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.intercept.AuthorizationFilter;
+import org.springframework.security.web.authentication.AbstractAuthenticationProcessingFilter;
+import org.springframework.security.web.context.DelegatingSecurityContextRepository;
+import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
+import org.springframework.security.web.context.SecurityContextHolderFilter;
 import org.springframework.security.web.csrf.CsrfFilter;
 import org.springframework.security.web.util.matcher.RequestMatcher;
 import org.springframework.util.ClassUtils;
@@ -180,6 +184,34 @@ public class ServletSecurityFilterChainInspector implements SecurityFilterChainI
 			}
 		}
 		return shadowed;
+	}
+
+	@Override
+	public List<MissingCsrfProtection> missingCsrfProtection() {
+		List<SecurityFilterChain> chains = filterChains();
+		boolean login = chains.stream()
+			.flatMap((chain) -> chain.getFilters().stream())
+			.anyMatch((filter) -> filter instanceof AbstractAuthenticationProcessingFilter && usesSession(filter));
+		if (!login) {
+			return List.of();
+		}
+		return describe().stream().filter(MissingCsrfProtection::needsLogin).filter((description) -> {
+			SecurityFilterChain chain = chains.get(description.order());
+			return filter(chain, CsrfFilter.class) == null
+					&& usesSession(filter(chain, SecurityContextHolderFilter.class));
+		}).map(MissingCsrfProtection::of).toList();
+	}
+
+	private static boolean usesSession(Filter filter) {
+		return filter != null && isSession(PrivateFields.read(filter, "securityContextRepository"));
+	}
+
+	private static boolean isSession(Object repository) {
+		if (repository instanceof DelegatingSecurityContextRepository
+				&& PrivateFields.read(repository, "delegates") instanceof List<?> delegates) {
+			return delegates.stream().anyMatch(ServletSecurityFilterChainInspector::isSession);
+		}
+		return repository instanceof HttpSessionSecurityContextRepository;
 	}
 
 	@Override

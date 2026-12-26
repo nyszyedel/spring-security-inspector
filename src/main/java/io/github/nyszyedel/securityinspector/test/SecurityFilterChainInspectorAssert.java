@@ -6,6 +6,7 @@ import java.util.Objects;
 import java.util.stream.Collectors;
 
 import io.github.nyszyedel.securityinspector.EndpointDescription;
+import io.github.nyszyedel.securityinspector.MissingCsrfProtection;
 import io.github.nyszyedel.securityinspector.SecurityFilterChainDescription;
 import io.github.nyszyedel.securityinspector.SecurityFilterChainInspector;
 import io.github.nyszyedel.securityinspector.ShadowedAuthorizationRule;
@@ -49,6 +50,22 @@ public class SecurityFilterChainInspectorAssert
 		if (!shadowed.isEmpty()) {
 			failWithMessage("Expected no shadowed rules but found:%n%s", shadowed.stream()
 				.map((rule) -> "- " + rule.message())
+				.collect(Collectors.joining(System.lineSeparator())));
+		}
+		return this;
+	}
+
+	/**
+	 * Verifies that every chain that accepts the session of a logged-in user checks CSRF tokens.
+	 * @return this assertion
+	 * @see SecurityFilterChainInspector#missingCsrfProtection()
+	 */
+	public SecurityFilterChainInspectorAssert protectsSessionsAgainstCsrf() {
+		isNotNull();
+		List<MissingCsrfProtection> missing = this.actual.missingCsrfProtection();
+		if (!missing.isEmpty()) {
+			failWithMessage("Expected every session to be protected against CSRF but found:%n%s", missing.stream()
+				.map((chain) -> "- " + chain.message())
 				.collect(Collectors.joining(System.lineSeparator())));
 		}
 		return this;

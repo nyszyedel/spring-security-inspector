@@ -13,7 +13,10 @@ import org.springframework.security.authorization.ReactiveAuthorizationManager;
 import org.springframework.security.web.server.MatcherSecurityWebFilterChain;
 import org.springframework.security.web.server.SecurityWebFilterChain;
 import org.springframework.security.web.server.WebFilterChainProxy;
+import org.springframework.security.web.server.authentication.AuthenticationWebFilter;
 import org.springframework.security.web.server.authorization.AuthorizationWebFilter;
+import org.springframework.security.web.server.context.ReactorContextWebFilter;
+import org.springframework.security.web.server.context.WebSessionServerSecurityContextRepository;
 import org.springframework.security.web.server.csrf.CsrfWebFilter;
 import org.springframework.security.web.server.util.matcher.ServerWebExchangeMatcher;
 import org.springframework.util.ClassUtils;
@@ -152,6 +155,31 @@ public class ReactiveSecurityFilterChainInspector implements SecurityFilterChain
 			}
 		}
 		return shadowed;
+	}
+
+	@Override
+	public List<MissingCsrfProtection> missingCsrfProtection() {
+		List<List<WebFilter>> chains = filterChains().stream()
+			.map(ReactiveSecurityFilterChainInspector::webFilters)
+			.toList();
+		boolean login = chains.stream()
+			.flatMap(List::stream)
+			.anyMatch((filter) -> filter instanceof AuthenticationWebFilter
+					&& isSession(PrivateFields.read(filter, "securityContextRepository")));
+		if (!login) {
+			return List.of();
+		}
+		return describe().stream().filter(MissingCsrfProtection::needsLogin).filter((description) -> {
+			List<WebFilter> filters = chains.get(description.order());
+			return filters.stream().noneMatch(CsrfWebFilter.class::isInstance)
+					&& filters.stream()
+						.anyMatch((filter) -> filter instanceof ReactorContextWebFilter
+								&& isSession(PrivateFields.read(filter, "repository")));
+		}).map(MissingCsrfProtection::of).toList();
+	}
+
+	private static boolean isSession(Object repository) {
+		return repository instanceof WebSessionServerSecurityContextRepository;
 	}
 
 	@Override

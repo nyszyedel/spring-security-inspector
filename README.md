@@ -90,6 +90,7 @@ SecurityFilterChain defaultChain(HttpSecurity http) throws Exception {
   ],
   "shadowed": [],
   "shadowedRules": [],
+  "missingCsrfProtection": [],
   "securedMethods": [],
   "endpoints": []
 }
@@ -242,6 +243,47 @@ Rules that require the same as the earlier one are not reported. Turn the warnin
 
 ```properties
 security-inspector.warn-shadowed-rules=false
+```
+
+## Sessions without CSRF protection
+
+`csrf.disable()` is often copied into a chain to get rid of a 403. If users log in with a form or OAuth2, the browser
+sends their session cookie with every request, also with one that another website starts:
+
+```java
+@Bean
+@Order(1)
+SecurityFilterChain apiChain(HttpSecurity http) throws Exception {
+    return http.securityMatcher("/api/**")
+        .authorizeHttpRequests((requests) -> requests.anyRequest().authenticated())
+        .csrf((csrf) -> csrf.disable())
+        .build();
+}
+
+@Bean
+@Order(2)
+SecurityFilterChain webChain(HttpSecurity http) throws Exception {
+    return http.authorizeHttpRequests((requests) -> requests.anyRequest().authenticated())
+        .formLogin(Customizer.withDefaults())
+        .build();
+}
+```
+
+The API looks separate, but both chains share the session. The inspector warns at startup and lists the chain under
+`missingCsrfProtection`:
+
+```
+WARN  SecurityFilterChain 'apiChain' for PathPattern [/api/**] accepts the session of a logged-in user but does not
+      check CSRF tokens, so other websites can send requests in the user's name. Remove csrf.disable(), or make the
+      chain stateless if its clients send a token or password with every request.
+```
+
+A chain with `SessionCreationPolicy.STATELESS` ignores the session and is not reported, nor is an application without
+a login that uses sessions. A session cookie with `SameSite=Strict` or `Lax` also stops most of these requests. In a
+test use `assertThat(inspector).protectsSessionsAgainstCsrf()`. Turn the warning off with:
+
+```properties
+security-inspector.warn-missing-csrf=false
 ```
 
 ## Authorization rules
@@ -517,6 +559,7 @@ inside of them is not noticed.
 - [x] Request simulator: which chain handles a request, and is the user allowed?
 - [x] Startup warning for shadowed chains (e.g. `/api/**` registered before `/api/admin/**`)
 - [x] Warning for authorization rules that never apply because an earlier rule matches first
+- [x] Warning for chains that use sessions without CSRF protection
 - [x] Web UI to browse chains and simulate requests
 - [x] Inventory of all authorization rules and `@PreAuthorize` methods, with a warning for ignored annotations
 - [x] Fluent test assertions: `assertThat(inspector).request("DELETE", "/api/admin/users").isDenied()`

@@ -59,6 +59,14 @@ public interface SecurityFilterChainInspector {
 	List<ShadowedAuthorizationRule> shadowedRules();
 
 	/**
+	 * Finds chains that accept the session of a logged-in user but do not check CSRF tokens. The login may be in
+	 * another chain, because the chains share the session. Stateless chains and chains without rules that need a
+	 * login are left out.
+	 * @return unprotected chains in the order they are tried; empty if every chain is safe
+	 */
+	List<MissingCsrfProtection> missingCsrfProtection();
+
+	/**
 	 * Finds bean methods guarded by {@code @PreAuthorize}, {@code @PostAuthorize}, {@code @PreFilter},
 	 * {@code @PostFilter}, {@code @Secured}, {@code @RolesAllowed}, {@code @PermitAll} or {@code @DenyAll}.
 	 * <p>

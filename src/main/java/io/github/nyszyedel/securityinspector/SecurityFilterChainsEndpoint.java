@@ -29,7 +29,8 @@ public class SecurityFilterChainsEndpoint {
 	@ReadOperation
 	public SecurityFilterChainsReport securityFilterChains() {
 		return new SecurityFilterChainsReport(this.inspector.describe(), this.inspector.shadowedChains(),
-				this.inspector.shadowedRules(), this.inspector.securedMethods(), this.inspector.endpoints());
+				this.inspector.shadowedRules(), this.inspector.missingCsrfProtection(),
+				this.inspector.securedMethods(), this.inspector.endpoints());
 	}
 
 	/**
@@ -66,12 +67,13 @@ public class SecurityFilterChainsEndpoint {
 	 * @param chains filter chains in the order they are tried
 	 * @param shadowed request patterns that never reach their chain because an earlier chain matches them
 	 * @param shadowedRules authorization rules that never apply because an earlier rule matches first
+	 * @param missingCsrfProtection chains that accept the session of a logged-in user without checking CSRF tokens
 	 * @param securedMethods bean methods guarded by method security annotations
 	 * @param endpoints controller methods and Actuator endpoints with the rule that applies to them
 	 */
 	public record SecurityFilterChainsReport(List<SecurityFilterChainDescription> chains,
 			List<ShadowedSecurityFilterChain> shadowed, List<ShadowedAuthorizationRule> shadowedRules,
-			List<SecuredMethodDescription> securedMethods,
+			List<MissingCsrfProtection> missingCsrfProtection, List<SecuredMethodDescription> securedMethods,
 			List<EndpointDescription> endpoints) {
 	}
 

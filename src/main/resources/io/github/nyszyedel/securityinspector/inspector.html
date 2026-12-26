@@ -266,6 +266,19 @@
 		}
 	}
 
+	function renderMissingCsrf(missing) {
+		if (missing.length === 0) return;
+		const container = document.getElementById('shadowed');
+		container.append(element('h2', null, 'Sessions without CSRF protection'));
+		for (const entry of missing) {
+			const warning = element('div', 'warning');
+			warning.append(element('strong', null, entry.chain || 'chain ' + entry.order), ' for ',
+				element('code', null, entry.chainMatcher), ' accepts the session of a logged-in user but does not check CSRF tokens, '
+				+ 'so other websites can send requests in the user\'s name. Remove csrf.disable(), or make the chain stateless.');
+			container.append(warning);
+		}
+	}
+
 	function renderShadowedRules(shadowed) {
 		if (shadowed.length === 0) return;
 		const container = document.getElementById('shadowed');
@@ -300,11 +313,13 @@
 			}
 			renderShadowed(report.shadowed);
 			renderShadowedRules(report.shadowedRules);
+			renderMissingCsrf(report.missingCsrfProtection);
 			renderEndpoints(report.endpoints);
 			renderSecuredMethods(report.securedMethods);
 			summary.textContent = report.chains.length + ' filter chains, ' + report.shadowed.length + ' shadowed, '
 				+ (report.shadowedRules.length > 0 ? report.shadowedRules.length
 					+ (report.shadowedRules.length === 1 ? ' rule that never applies, ' : ' rules that never apply, ') : '')
+				+ (report.missingCsrfProtection.length > 0 ? report.missingCsrfProtection.length + ' without CSRF protection, ' : '')
 				+ report.endpoints.length + ' endpoints, ' + report.endpoints.filter((endpoint) => endpoint.open).length
 				+ ' open, ' + report.securedMethods.length + ' secured methods';
 		}

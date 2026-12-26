@@ -4,6 +4,7 @@ import java.util.List;
 
 import io.github.nyszyedel.securityinspector.AuthorizationRuleDescription;
 import io.github.nyszyedel.securityinspector.CorsSimulation;
+import io.github.nyszyedel.securityinspector.MissingCsrfProtection;
 import io.github.nyszyedel.securityinspector.ReactiveSecurityFilterChainInspector;
 import io.github.nyszyedel.securityinspector.SecurityFilterChainDescription;
 import io.github.nyszyedel.securityinspector.SecurityFilterChainInspector;
@@ -30,6 +31,7 @@ import org.springframework.security.core.userdetails.MapReactiveUserDetailsServi
 import org.springframework.security.core.userdetails.User;
 import org.springframework.security.web.server.SecurityWebFilterChain;
 import org.springframework.security.web.server.authorization.AuthorizationWebFilter;
+import org.springframework.security.web.server.context.NoOpServerSecurityContextRepository;
 import org.springframework.security.web.server.util.matcher.ServerWebExchangeMatchers;
 import org.springframework.web.cors.CorsConfiguration;
 
@@ -58,6 +60,13 @@ class ReactiveSecurityFilterChainInspectorTests {
 				.satisfies((rule) -> assertThat(rule.message())
 					.startsWith("hasRole('ADMIN') for /api/admin/** in SecurityFilterChain 'chain' never applies: "
 							+ "authenticated for PathPattern [/api/**] comes first")));
+	}
+
+	@Test
+	void findsSessionsWithoutCsrfProtection() {
+		this.contextRunner.withUserConfiguration(LoginWithoutCsrfConfiguration.class)
+			.run((context) -> assertThat(context.getBean(SecurityFilterChainInspector.class).missingCsrfProtection())
+				.containsExactly(new MissingCsrfProtection("webChain", 1, "any request")));
 	}
 
 	@Test
@@ -297,6 +306,36 @@ class ReactiveSecurityFilterChainInspectorTests {
 					.anyExchange()
 					.denyAll())
 				.build();
+		}
+
+	}
+
+	@Configuration(proxyBeanMethods = false)
+	@EnableWebFluxSecurity
+	static class LoginWithoutCsrfConfiguration {
+
+		@Bean
+		@Order(1)
+		SecurityWebFilterChain tokenChain(ServerHttpSecurity http) {
+			return http.securityMatcher(ServerWebExchangeMatchers.pathMatchers("/token/**"))
+				.authorizeExchange((exchanges) -> exchanges.anyExchange().authenticated())
+				.securityContextRepository(NoOpServerSecurityContextRepository.getInstance())
+				.csrf(ServerHttpSecurity.CsrfSpec::disable)
+				.build();
+		}
+
+		@Bean
+		@Order(2)
+		SecurityWebFilterChain webChain(ServerHttpSecurity http) {
+			return http.authorizeExchange((exchanges) -> exchanges.anyExchange().authenticated())
+				.formLogin(Customizer.withDefaults())
+				.csrf(ServerHttpSecurity.CsrfSpec::disable)
+				.build();
+		}
+
+		@Bean
+		MapReactiveUserDetailsService users() {
+			return new MapReactiveUserDetailsService(User.withUsername("user").password("{noop}test").build());
 		}
 
 	}
