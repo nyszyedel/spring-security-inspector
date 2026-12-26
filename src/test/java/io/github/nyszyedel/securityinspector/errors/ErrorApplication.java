@@ -22,7 +22,7 @@ class ErrorApplication {
 			if (openErrorPage) {
 				requests.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll();
 			}
-			requests.requestMatchers(pathPattern("/public/**")).permitAll().anyRequest().authenticated();
+			requests.requestMatchers(pathPattern("/public/**"), pathPattern("/actuator/**")).permitAll().anyRequest().authenticated();
 		}).build();
 	}
 

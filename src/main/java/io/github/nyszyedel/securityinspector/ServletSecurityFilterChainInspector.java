@@ -1,6 +1,7 @@
 package io.github.nyszyedel.securityinspector;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
@@ -206,7 +207,10 @@ public class ServletSecurityFilterChainInspector implements SecurityFilterChainI
 	public HiddenErrors hiddenErrors() {
 		String errorPath = HANDLER_MAPPINGS_PRESENT ? Endpoints.errorPath(ServletHandlerMappings.of(this.beanFactory))
 				: null;
-		EndpointDescription open = endpoints().stream().filter(EndpointDescription::open).findFirst().orElse(null);
+		EndpointDescription open = endpoints().stream()
+			.filter(EndpointDescription::open)
+			.min(Comparator.comparing((endpoint) -> endpoint.handler().startsWith("Actuator")))
+			.orElse(null);
 		if (errorPath == null || open == null) {
 			return null;
 		}
