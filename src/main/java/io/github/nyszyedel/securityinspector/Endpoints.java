@@ -44,6 +44,17 @@ final class Endpoints {
 			.toList();
 	}
 
+	/**
+	 * @return path that failed requests are forwarded to, or {@code null} without Spring Boot's error controller
+	 */
+	static String errorPath(Collection<HandlerMapping> mappings) {
+		return mappings.stream()
+			.filter((mapping) -> isErrorController(mapping.handler()))
+			.flatMap((mapping) -> mapping.patterns().stream())
+			.findFirst()
+			.orElse(null);
+	}
+
 	private static List<EndpointDescription> describe(HandlerMapping mapping, String pattern, List<String> annotations,
 			SecurityFilterChainInspector inspector) {
 		String path = RequestPatterns.samplePath(pattern, "x");

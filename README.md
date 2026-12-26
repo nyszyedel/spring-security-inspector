@@ -91,6 +91,7 @@ SecurityFilterChain defaultChain(HttpSecurity http) throws Exception {
   "shadowed": [],
   "shadowedRules": [],
   "missingCsrfProtection": [],
+  "hiddenErrors": null,
   "securedMethods": [],
   "endpoints": []
 }
@@ -284,6 +285,35 @@ test use `assertThat(inspector).protectsSessionsAgainstCsrf()`. Turn the warning
 
 ```properties
 security-inspector.warn-missing-csrf=false
+```
+
+## Hidden errors
+
+Why does a public endpoint answer `401` although it is open? Often the request failed for another reason. The servlet
+container forwards every error that the application does not handle itself to `/error`, and Spring Security checks that
+forward too:
+
+```java
+.authorizeHttpRequests((requests) -> requests
+    .requestMatchers("/api/auth/**").permitAll()
+    .anyRequest().authenticated())     // also denies /error
+```
+
+Broken JSON for `POST /api/auth/login`, an unknown path or an exception then look like a missing login. A filter that
+reads a token and extends `OncePerRequestFilter` usually does not run again for the error page, so even logged-in
+clients may get the `401` and sign out. The inspector warns at startup and reports it under `hiddenErrors`:
+
+```
+WARN  SecurityFilterChain 'apiChain' denies the error page /error to anonymous users (authenticated). If a request to
+      an open endpoint such as POST /api/auth/login fails, they get a 401, a 403 or the login page instead of the 400,
+      404 or 500. Add dispatcherTypeMatchers(DispatcherType.ERROR).permitAll() as the first rule.
+```
+
+Only the forward is opened by that rule, a direct request to `/error` still needs a login. In a test use
+`assertThat(inspector).showsErrorsOfOpenEndpoints()`. Turn the warning off with:
+
+```properties
+security-inspector.warn-hidden-errors=false
 ```
 
 ## Authorization rules
@@ -560,6 +590,7 @@ inside of them is not noticed.
 - [x] Startup warning for shadowed chains (e.g. `/api/**` registered before `/api/admin/**`)
 - [x] Warning for authorization rules that never apply because an earlier rule matches first
 - [x] Warning for chains that use sessions without CSRF protection
+- [x] Warning if errors of open endpoints are hidden behind a 401 or 403
 - [x] Web UI to browse chains and simulate requests
 - [x] Inventory of all authorization rules and `@PreAuthorize` methods, with a warning for ignored annotations
 - [x] Fluent test assertions: `assertThat(inspector).request("DELETE", "/api/admin/users").isDenied()`

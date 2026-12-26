@@ -67,6 +67,13 @@ public interface SecurityFilterChainInspector {
 	List<MissingCsrfProtection> missingCsrfProtection();
 
 	/**
+	 * Checks whether anonymous users see the real errors of open endpoints. WebFlux applications have no such
+	 * problem, because they do not forward failed requests.
+	 * @return the chain that denies the error page, or {@code null} if errors are visible or no endpoint is open
+	 */
+	HiddenErrors hiddenErrors();
+
+	/**
 	 * Finds bean methods guarded by {@code @PreAuthorize}, {@code @PostAuthorize}, {@code @PreFilter},
 	 * {@code @PostFilter}, {@code @Secured}, {@code @RolesAllowed}, {@code @PermitAll} or {@code @DenyAll}.
 	 * <p>

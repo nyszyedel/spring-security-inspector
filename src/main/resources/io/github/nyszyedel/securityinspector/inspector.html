@@ -279,6 +279,18 @@
 		}
 	}
 
+	function renderHiddenErrors(hidden) {
+		if (!hidden) return;
+		const container = document.getElementById('shadowed');
+		container.append(element('h2', null, 'Hidden errors'));
+		const warning = element('div', 'warning');
+		warning.append(element('strong', null, hidden.chain || 'chain ' + hidden.order), ' denies the error page ',
+			element('code', null, hidden.path), ' to anonymous users. If a request to an open endpoint such as ',
+			element('code', null, hidden.example), ' fails, they get a 401, a 403 or the login page instead of the 400, 404 or 500. Add ',
+			element('code', null, 'dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()'), ' as the first rule.');
+		container.append(warning);
+	}
+
 	function renderShadowedRules(shadowed) {
 		if (shadowed.length === 0) return;
 		const container = document.getElementById('shadowed');
@@ -314,6 +326,7 @@
 			renderShadowed(report.shadowed);
 			renderShadowedRules(report.shadowedRules);
 			renderMissingCsrf(report.missingCsrfProtection);
+			renderHiddenErrors(report.hiddenErrors);
 			renderEndpoints(report.endpoints);
 			renderSecuredMethods(report.securedMethods);
 			summary.textContent = report.chains.length + ' filter chains, ' + report.shadowed.length + ' shadowed, '

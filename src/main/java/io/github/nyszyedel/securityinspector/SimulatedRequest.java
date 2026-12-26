@@ -53,6 +53,15 @@ final class SimulatedRequest {
 
 	static HttpServletRequest create(String method, String path, Map<String, String> headers,
 			ServletContext servletContext) {
+		return create(DispatcherType.REQUEST, method, path, headers, servletContext);
+	}
+
+	static HttpServletRequest createError(String path, ServletContext servletContext) {
+		return create(DispatcherType.ERROR, "GET", path, Map.of(), servletContext);
+	}
+
+	private static HttpServletRequest create(DispatcherType dispatcherType, String method, String path,
+			Map<String, String> headers, ServletContext servletContext) {
 		Map<String, String> headerValues = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
 		headerValues.putAll(headers);
 		Map<String, Object> attributes = new HashMap<>();
@@ -65,7 +74,7 @@ final class SimulatedRequest {
 					case "getScheme" -> "http";
 					case "getServerName" -> "localhost";
 					case "getServerPort" -> 80;
-					case "getDispatcherType" -> DispatcherType.REQUEST;
+					case "getDispatcherType" -> dispatcherType;
 					case "getHttpServletMapping" -> DEFAULT_SERVLET_MAPPING;
 					case "getServletContext" -> servletContext;
 					case "getAttribute" -> attributes.get((String) args[0]);

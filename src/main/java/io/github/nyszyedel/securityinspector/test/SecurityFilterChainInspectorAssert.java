@@ -6,6 +6,7 @@ import java.util.Objects;
 import java.util.stream.Collectors;
 
 import io.github.nyszyedel.securityinspector.EndpointDescription;
+import io.github.nyszyedel.securityinspector.HiddenErrors;
 import io.github.nyszyedel.securityinspector.MissingCsrfProtection;
 import io.github.nyszyedel.securityinspector.SecurityFilterChainDescription;
 import io.github.nyszyedel.securityinspector.SecurityFilterChainInspector;
@@ -67,6 +68,20 @@ public class SecurityFilterChainInspectorAssert
 			failWithMessage("Expected every session to be protected against CSRF but found:%n%s", missing.stream()
 				.map((chain) -> "- " + chain.message())
 				.collect(Collectors.joining(System.lineSeparator())));
+		}
+		return this;
+	}
+
+	/**
+	 * Verifies that anonymous users see the real errors of open endpoints and not a 401, a 403 or the login page.
+	 * @return this assertion
+	 * @see SecurityFilterChainInspector#hiddenErrors()
+	 */
+	public SecurityFilterChainInspectorAssert showsErrorsOfOpenEndpoints() {
+		isNotNull();
+		HiddenErrors hidden = this.actual.hiddenErrors();
+		if (hidden != null) {
+			failWithMessage("Expected the error page to be open but %s", hidden.message());
 		}
 		return this;
 	}

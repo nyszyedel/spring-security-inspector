@@ -178,6 +178,11 @@ public class ReactiveSecurityFilterChainInspector implements SecurityFilterChain
 		}).map(MissingCsrfProtection::of).toList();
 	}
 
+	@Override
+	public HiddenErrors hiddenErrors() {
+		return null;
+	}
+
 	private static boolean isSession(Object repository) {
 		return repository instanceof WebSessionServerSecurityContextRepository;
 	}

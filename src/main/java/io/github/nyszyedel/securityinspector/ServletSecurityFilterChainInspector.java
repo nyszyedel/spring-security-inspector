@@ -202,6 +202,33 @@ public class ServletSecurityFilterChainInspector implements SecurityFilterChainI
 		}).map(MissingCsrfProtection::of).toList();
 	}
 
+	@Override
+	public HiddenErrors hiddenErrors() {
+		String errorPath = HANDLER_MAPPINGS_PRESENT ? Endpoints.errorPath(ServletHandlerMappings.of(this.beanFactory))
+				: null;
+		EndpointDescription open = endpoints().stream().filter(EndpointDescription::open).findFirst().orElse(null);
+		if (errorPath == null || open == null) {
+			return null;
+		}
+		HttpServletRequest request = SimulatedRequest.createError(errorPath, servletContext());
+		List<SecurityFilterChain> chains = filterChains();
+		SecurityFilterChain chain = chains.stream()
+			.filter((candidate) -> candidate.matches(request))
+			.findFirst()
+			.orElse(null);
+		if (chain == null || !checksErrorPage(chain) || !isDenied(chain, request)) {
+			return null;
+		}
+		return new HiddenErrors(errorPath, beanName(chain, this.beanFactory.getBeansOfType(SecurityFilterChain.class)),
+				chains.indexOf(chain), matchingRule(chain, request),
+				(open.method().equals("ANY") ? "" : open.method() + " ") + open.pattern());
+	}
+
+	private static boolean checksErrorPage(SecurityFilterChain chain) {
+		AuthorizationFilter filter = filter(chain, AuthorizationFilter.class);
+		return filter != null && Boolean.TRUE.equals(PrivateFields.read(filter, "filterErrorDispatch"));
+	}
+
 	private static boolean usesSession(Filter filter) {
 		return filter != null && isSession(PrivateFields.read(filter, "securityContextRepository"));
 	}
