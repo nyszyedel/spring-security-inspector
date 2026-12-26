@@ -55,14 +55,19 @@ final class Endpoints {
 			.orElse(null);
 	}
 
+	static String samplePath(String pattern) {
+		String path = RequestPatterns.samplePath(pattern, "x");
+		return path.isEmpty() ? "/" : path;
+	}
+
 	private static List<EndpointDescription> describe(HandlerMapping mapping, String pattern, List<String> annotations,
 			SecurityFilterChainInspector inspector) {
-		String path = RequestPatterns.samplePath(pattern, "x");
+		String path = samplePath(pattern);
 		boolean anyMethod = mapping.methods().isEmpty();
 		Collection<String> methods = anyMethod ? RequestPatterns.ALL_METHODS : mapping.methods();
 		List<EndpointDescription> endpoints = new ArrayList<>();
 		for (String method : methods) {
-			endpoints.add(describe(method, pattern, path.isEmpty() ? "/" : path, mapping.handler().toString(),
+			endpoints.add(describe(method, pattern, path, mapping.handler().toString(),
 					annotations, inspector));
 		}
 		if (anyMethod && endpoints.stream().map(Endpoints::withAnyMethod).distinct().count() == 1) {

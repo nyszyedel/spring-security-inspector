@@ -12,6 +12,7 @@ import io.github.nyszyedel.securityinspector.SecurityFilterChainsEndpoint;
 import io.github.nyszyedel.securityinspector.SecurityInspectorAutoConfiguration;
 import io.github.nyszyedel.securityinspector.SecurityRequestSimulation;
 import io.github.nyszyedel.securityinspector.ShadowedSecurityFilterChain;
+import io.github.nyszyedel.securityinspector.UnsafeCors;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
@@ -33,7 +34,10 @@ import org.springframework.security.web.server.SecurityWebFilterChain;
 import org.springframework.security.web.server.authorization.AuthorizationWebFilter;
 import org.springframework.security.web.server.context.NoOpServerSecurityContextRepository;
 import org.springframework.security.web.server.util.matcher.ServerWebExchangeMatchers;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.reactive.config.EnableWebFlux;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
@@ -67,6 +71,13 @@ class ReactiveSecurityFilterChainInspectorTests {
 		this.contextRunner.withUserConfiguration(LoginWithoutCsrfConfiguration.class)
 			.run((context) -> assertThat(context.getBean(SecurityFilterChainInspector.class).missingCsrfProtection())
 				.containsExactly(new MissingCsrfProtection("webChain", 1, "any request")));
+	}
+
+	@Test
+	void findsSessionsSharedWithEveryWebsite() {
+		this.contextRunner.withUserConfiguration(EveryOriginConfiguration.class)
+			.run((context) -> assertThat(context.getBean(SecurityFilterChainInspector.class).unsafeCors())
+				.containsExactly(new UnsafeCors("chain", 0, "GET /account")));
 	}
 
 	@Test
@@ -336,6 +347,44 @@ class ReactiveSecurityFilterChainInspectorTests {
 		@Bean
 		MapReactiveUserDetailsService users() {
 			return new MapReactiveUserDetailsService(User.withUsername("user").password("{noop}test").build());
+		}
+
+	}
+
+	@Configuration(proxyBeanMethods = false)
+	@EnableWebFluxSecurity
+	@EnableWebFlux
+	static class EveryOriginConfiguration {
+
+		@Bean
+		SecurityWebFilterChain chain(ServerHttpSecurity http) {
+			CorsConfiguration configuration = new CorsConfiguration();
+			configuration.setAllowedOriginPatterns(List.of("*"));
+			configuration.setAllowCredentials(true);
+			return http.authorizeExchange((exchanges) -> exchanges.anyExchange().authenticated())
+				.formLogin(Customizer.withDefaults())
+				.cors((cors) -> cors.configurationSource((exchange) -> configuration))
+				.build();
+		}
+
+		@Bean
+		MapReactiveUserDetailsService users() {
+			return new MapReactiveUserDetailsService(User.withUsername("user").password("{noop}test").build());
+		}
+
+		@Bean
+		AccountController controller() {
+			return new AccountController();
+		}
+
+	}
+
+	@RestController
+	static class AccountController {
+
+		@GetMapping("/account")
+		String account() {
+			return "account";
 		}
 
 	}

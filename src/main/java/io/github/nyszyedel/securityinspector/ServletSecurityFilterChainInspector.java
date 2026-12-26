@@ -4,7 +4,10 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 import jakarta.servlet.Filter;
 import jakarta.servlet.ServletContext;
@@ -190,17 +193,31 @@ public class ServletSecurityFilterChainInspector implements SecurityFilterChainI
 	@Override
 	public List<MissingCsrfProtection> missingCsrfProtection() {
 		List<SecurityFilterChain> chains = filterChains();
+		Set<Integer> sessionChains = sessionChains(chains);
+		return describe().stream()
+			.filter(MissingCsrfProtection::needsLogin)
+			.filter((description) -> sessionChains.contains(description.order()))
+			.filter((description) -> filter(chains.get(description.order()), CsrfFilter.class) == null)
+			.map(MissingCsrfProtection::of)
+			.toList();
+	}
+
+	@Override
+	public List<UnsafeCors> unsafeCors() {
+		return UnsafeCors.find(this, sessionChains(filterChains()));
+	}
+
+	/**
+	 * Positions of the chains that accept the session of a logged-in user. The login may be in another chain.
+	 */
+	private static Set<Integer> sessionChains(List<SecurityFilterChain> chains) {
 		boolean login = chains.stream()
 			.flatMap((chain) -> chain.getFilters().stream())
 			.anyMatch((filter) -> filter instanceof AbstractAuthenticationProcessingFilter && usesSession(filter));
-		if (!login) {
-			return List.of();
-		}
-		return describe().stream().filter(MissingCsrfProtection::needsLogin).filter((description) -> {
-			SecurityFilterChain chain = chains.get(description.order());
-			return filter(chain, CsrfFilter.class) == null
-					&& usesSession(filter(chain, SecurityContextHolderFilter.class));
-		}).map(MissingCsrfProtection::of).toList();
+		return IntStream.range(0, chains.size())
+			.filter((i) -> login && usesSession(filter(chains.get(i), SecurityContextHolderFilter.class)))
+			.boxed()
+			.collect(Collectors.toSet());
 	}
 
 	@Override

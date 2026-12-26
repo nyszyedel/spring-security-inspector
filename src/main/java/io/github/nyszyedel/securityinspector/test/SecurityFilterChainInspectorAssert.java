@@ -12,6 +12,7 @@ import io.github.nyszyedel.securityinspector.SecurityFilterChainDescription;
 import io.github.nyszyedel.securityinspector.SecurityFilterChainInspector;
 import io.github.nyszyedel.securityinspector.ShadowedAuthorizationRule;
 import io.github.nyszyedel.securityinspector.ShadowedSecurityFilterChain;
+import io.github.nyszyedel.securityinspector.UnsafeCors;
 import org.assertj.core.api.AbstractAssert;
 
 /**
@@ -51,6 +52,22 @@ public class SecurityFilterChainInspectorAssert
 		if (!shadowed.isEmpty()) {
 			failWithMessage("Expected no shadowed rules but found:%n%s", shadowed.stream()
 				.map((rule) -> "- " + rule.message())
+				.collect(Collectors.joining(System.lineSeparator())));
+		}
+		return this;
+	}
+
+	/**
+	 * Verifies that no chain shares the session of a logged-in user with every website through CORS.
+	 * @return this assertion
+	 * @see SecurityFilterChainInspector#unsafeCors()
+	 */
+	public SecurityFilterChainInspectorAssert hasNoUnsafeCors() {
+		isNotNull();
+		List<UnsafeCors> unsafe = this.actual.unsafeCors();
+		if (!unsafe.isEmpty()) {
+			failWithMessage("Expected CORS to allow credentials only for known origins but found:%n%s", unsafe.stream()
+				.map((chain) -> "- " + chain.message())
 				.collect(Collectors.joining(System.lineSeparator())));
 		}
 		return this;

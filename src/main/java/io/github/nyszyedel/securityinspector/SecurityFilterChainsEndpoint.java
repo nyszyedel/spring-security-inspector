@@ -30,7 +30,7 @@ public class SecurityFilterChainsEndpoint {
 	public SecurityFilterChainsReport securityFilterChains() {
 		return new SecurityFilterChainsReport(this.inspector.describe(), this.inspector.shadowedChains(),
 				this.inspector.shadowedRules(), this.inspector.missingCsrfProtection(),
-				this.inspector.hiddenErrors(), this.inspector.securedMethods(), this.inspector.endpoints());
+				this.inspector.unsafeCors(), this.inspector.hiddenErrors(), this.inspector.securedMethods(), this.inspector.endpoints());
 	}
 
 	/**
@@ -68,13 +68,14 @@ public class SecurityFilterChainsEndpoint {
 	 * @param shadowed request patterns that never reach their chain because an earlier chain matches them
 	 * @param shadowedRules authorization rules that never apply because an earlier rule matches first
 	 * @param missingCsrfProtection chains that accept the session of a logged-in user without checking CSRF tokens
+	 * @param unsafeCors chains that share the session of a logged-in user with every website
 	 * @param hiddenErrors why anonymous users do not see the real errors of open endpoints; {@code null} if they do
 	 * @param securedMethods bean methods guarded by method security annotations
 	 * @param endpoints controller methods and Actuator endpoints with the rule that applies to them
 	 */
 	public record SecurityFilterChainsReport(List<SecurityFilterChainDescription> chains,
 			List<ShadowedSecurityFilterChain> shadowed, List<ShadowedAuthorizationRule> shadowedRules,
-			List<MissingCsrfProtection> missingCsrfProtection, @Nullable HiddenErrors hiddenErrors,
+			List<MissingCsrfProtection> missingCsrfProtection, List<UnsafeCors> unsafeCors, @Nullable HiddenErrors hiddenErrors,
 			List<SecuredMethodDescription> securedMethods, List<EndpointDescription> endpoints) {
 	}
 

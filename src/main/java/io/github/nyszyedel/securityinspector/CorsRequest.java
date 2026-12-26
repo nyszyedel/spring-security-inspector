@@ -17,6 +17,12 @@ record CorsRequest(String origin, String method, String path, List<String> heade
 
 	private static final Set<String> METHODS_WITHOUT_PREFLIGHT = Set.of("GET", "HEAD", "POST");
 
+	private static final String WITH_COOKIES = "Allowed, also with cookies.";
+
+	static boolean allowsCookies(CorsSimulation simulation) {
+		return Boolean.TRUE.equals(simulation.allowed()) && simulation.explanation().equals(WITH_COOKIES);
+	}
+
 	/**
 	 * Whether the browser asks with an {@code OPTIONS} request first.
 	 */
@@ -69,7 +75,7 @@ record CorsRequest(String origin, String method, String path, List<String> heade
 			return blocked("The headers " + rejected + " are not allowed, "
 					+ ((allowed != null) ? "only " + allowed : "because allowedHeaders is not set") + ".");
 		}
-		return result(true, Boolean.TRUE.equals(configuration.getAllowCredentials()) ? "Allowed, also with cookies."
+		return result(true, Boolean.TRUE.equals(configuration.getAllowCredentials()) ? WITH_COOKIES
 				: "Allowed, but not with cookies, because allowCredentials is not set.");
 	}
 

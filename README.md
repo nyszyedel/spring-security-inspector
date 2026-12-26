@@ -91,6 +91,7 @@ SecurityFilterChain defaultChain(HttpSecurity http) throws Exception {
   "shadowed": [],
   "shadowedRules": [],
   "missingCsrfProtection": [],
+  "unsafeCors": [],
   "hiddenErrors": null,
   "securedMethods": [],
   "endpoints": []
@@ -285,6 +286,34 @@ test use `assertThat(inspector).protectsSessionsAgainstCsrf()`. Turn the warning
 
 ```properties
 security-inspector.warn-missing-csrf=false
+```
+
+## Sessions shared with every website
+
+`allowedOrigins("*")` fails together with `allowCredentials(true)`, so many projects switch to a pattern:
+
+```java
+CorsConfiguration configuration = new CorsConfiguration();
+configuration.setAllowedOriginPatterns(List.of("*"));
+configuration.setAllowCredentials(true);
+```
+
+Now every website may call the application with the cookies of its visitors and read the answer. If users log in with
+a session, the inspector warns at startup and lists the chain under `unsafeCors`:
+
+```
+WARN  SecurityFilterChain 'webChain' accepts the session of a logged-in user, and CORS allows every origin together
+      with credentials, for example for GET /account. Any website the user visits may read the response. List the
+      origins you trust, or remove allowCredentials.
+```
+
+It checks what applies to each endpoint that needs a login, including `@CrossOrigin` in Spring MVC, and also finds
+patterns like `https://*`. Browsers that treat cookies as `SameSite=Lax` by default do not send them to other sites,
+but do not rely on it, not every browser does. In a test use `assertThat(inspector).hasNoUnsafeCors()`. Turn the
+warning off with:
+
+```properties
+security-inspector.warn-unsafe-cors=false
 ```
 
 ## Hidden errors
@@ -590,6 +619,7 @@ inside of them is not noticed.
 - [x] Startup warning for shadowed chains (e.g. `/api/**` registered before `/api/admin/**`)
 - [x] Warning for authorization rules that never apply because an earlier rule matches first
 - [x] Warning for chains that use sessions without CSRF protection
+- [x] Warning if CORS shares sessions with every website
 - [x] Warning if errors of open endpoints are hidden behind a 401 or 403
 - [x] Web UI to browse chains and simulate requests
 - [x] Inventory of all authorization rules and `@PreAuthorize` methods, with a warning for ignored annotations

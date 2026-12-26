@@ -4,6 +4,9 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 import reactor.core.publisher.Mono;
 
@@ -159,23 +162,40 @@ public class ReactiveSecurityFilterChainInspector implements SecurityFilterChain
 
 	@Override
 	public List<MissingCsrfProtection> missingCsrfProtection() {
-		List<List<WebFilter>> chains = filterChains().stream()
-			.map(ReactiveSecurityFilterChainInspector::webFilters)
+		List<List<WebFilter>> chains = filtersOfChains();
+		Set<Integer> sessionChains = sessionChains(chains);
+		return describe().stream()
+			.filter(MissingCsrfProtection::needsLogin)
+			.filter((description) -> sessionChains.contains(description.order()))
+			.filter((description) -> chains.get(description.order()).stream().noneMatch(CsrfWebFilter.class::isInstance))
+			.map(MissingCsrfProtection::of)
 			.toList();
+	}
+
+	@Override
+	public List<UnsafeCors> unsafeCors() {
+		return UnsafeCors.find(this, sessionChains(filtersOfChains()));
+	}
+
+	private List<List<WebFilter>> filtersOfChains() {
+		return filterChains().stream().map(ReactiveSecurityFilterChainInspector::webFilters).toList();
+	}
+
+	/**
+	 * Positions of the chains that accept the session of a logged-in user. The login may be in another chain.
+	 */
+	private static Set<Integer> sessionChains(List<List<WebFilter>> chains) {
 		boolean login = chains.stream()
 			.flatMap(List::stream)
 			.anyMatch((filter) -> filter instanceof AuthenticationWebFilter
 					&& isSession(PrivateFields.read(filter, "securityContextRepository")));
-		if (!login) {
-			return List.of();
-		}
-		return describe().stream().filter(MissingCsrfProtection::needsLogin).filter((description) -> {
-			List<WebFilter> filters = chains.get(description.order());
-			return filters.stream().noneMatch(CsrfWebFilter.class::isInstance)
-					&& filters.stream()
-						.anyMatch((filter) -> filter instanceof ReactorContextWebFilter
-								&& isSession(PrivateFields.read(filter, "repository")));
-		}).map(MissingCsrfProtection::of).toList();
+		return IntStream.range(0, chains.size())
+			.filter((i) -> login && chains.get(i)
+				.stream()
+				.anyMatch((filter) -> filter instanceof ReactorContextWebFilter
+						&& isSession(PrivateFields.read(filter, "repository"))))
+			.boxed()
+			.collect(Collectors.toSet());
 	}
 
 	@Override
