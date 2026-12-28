@@ -12,6 +12,7 @@ import io.github.nyszyedel.securityinspector.SecurityFilterChainsEndpoint;
 import io.github.nyszyedel.securityinspector.SecurityInspectorAutoConfiguration;
 import io.github.nyszyedel.securityinspector.SecurityRequestSimulation;
 import io.github.nyszyedel.securityinspector.ShadowedSecurityFilterChain;
+import io.github.nyszyedel.securityinspector.UnhandledEndpoint;
 import io.github.nyszyedel.securityinspector.UnsafeCors;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -78,6 +79,14 @@ class ReactiveSecurityFilterChainInspectorTests {
 		this.contextRunner.withUserConfiguration(EveryOriginConfiguration.class)
 			.run((context) -> assertThat(context.getBean(SecurityFilterChainInspector.class).unsafeCors())
 				.containsExactly(new UnsafeCors("chain", 0, "GET /account")));
+	}
+
+	@Test
+	void findsEndpointsWithoutChain() {
+		this.contextRunner.withUserConfiguration(ApiOnlyConfiguration.class, AccountEndpointConfiguration.class)
+			.run((context) -> assertThat(context.getBean(SecurityFilterChainInspector.class).unhandledEndpoints())
+				.extracting(UnhandledEndpoint::endpoint)
+				.containsExactly("GET /account"));
 	}
 
 	@Test
@@ -374,6 +383,17 @@ class ReactiveSecurityFilterChainInspectorTests {
 
 		@Bean
 		AccountController controller() {
+			return new AccountController();
+		}
+
+	}
+
+	@EnableWebFlux
+	@Configuration(proxyBeanMethods = false)
+	static class AccountEndpointConfiguration {
+
+		@Bean
+		AccountController accountController() {
 			return new AccountController();
 		}
 
