@@ -74,6 +74,13 @@ public interface SecurityFilterChainInspector {
 	List<UnsafeCors> unsafeCors();
 
 	/**
+	 * Finds Actuator endpoints that hand out secrets or change the application, such as {@code heapdump}, and that
+	 * anonymous users can call. Endpoints that change something only count if they need no CSRF token.
+	 * @return open endpoints sorted by path pattern, each operation once; empty if every sensitive endpoint is protected
+	 */
+	List<OpenActuatorEndpoint> openActuatorEndpoints();
+
+	/**
 	 * Checks whether anonymous users see the real errors of open endpoints. WebFlux applications have no such
 	 * problem, because they do not forward failed requests.
 	 * @return the chain that denies the error page, or {@code null} if errors are visible or no endpoint is open

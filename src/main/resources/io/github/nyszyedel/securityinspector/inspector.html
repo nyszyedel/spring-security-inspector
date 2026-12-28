@@ -292,6 +292,18 @@
 		}
 	}
 
+	function renderOpenActuatorEndpoints(open) {
+		if (open.length === 0) return;
+		const container = document.getElementById('shadowed');
+		container.append(element('h2', null, 'Open Actuator endpoints'));
+		for (const entry of open) {
+			const warning = element('div', 'warning');
+			warning.append('Anonymous users can call ', element('strong', null, entry.endpoint), '. It ' + entry.risk
+				+ '. Protect it with ', element('code', null, 'EndpointRequest.toAnyEndpoint()'), ' or do not expose it.');
+			container.append(warning);
+		}
+	}
+
 	function renderHiddenErrors(hidden) {
 		if (!hidden) return;
 		const container = document.getElementById('shadowed');
@@ -340,6 +352,7 @@
 			renderShadowedRules(report.shadowedRules);
 			renderMissingCsrf(report.missingCsrfProtection);
 			renderUnsafeCors(report.unsafeCors);
+			renderOpenActuatorEndpoints(report.openActuatorEndpoints);
 			renderHiddenErrors(report.hiddenErrors);
 			renderEndpoints(report.endpoints);
 			renderSecuredMethods(report.securedMethods);
@@ -348,6 +361,8 @@
 					+ (report.shadowedRules.length === 1 ? ' rule that never applies, ' : ' rules that never apply, ') : '')
 				+ (report.missingCsrfProtection.length > 0 ? report.missingCsrfProtection.length + ' without CSRF protection, ' : '')
 				+ (report.unsafeCors.length > 0 ? report.unsafeCors.length + ' with unsafe CORS, ' : '')
+				+ (report.openActuatorEndpoints.length > 0 ? report.openActuatorEndpoints.length + ' sensitive Actuator '
+					+ (report.openActuatorEndpoints.length === 1 ? 'endpoint' : 'endpoints') + ' open, ' : '')
 				+ report.endpoints.length + ' endpoints, ' + report.endpoints.filter((endpoint) => endpoint.open).length
 				+ ' open, ' + report.securedMethods.length + ' secured methods';
 		}

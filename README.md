@@ -92,6 +92,7 @@ SecurityFilterChain defaultChain(HttpSecurity http) throws Exception {
   "shadowedRules": [],
   "missingCsrfProtection": [],
   "unsafeCors": [],
+  "openActuatorEndpoints": [],
   "hiddenErrors": null,
   "securedMethods": [],
   "endpoints": []
@@ -314,6 +315,27 @@ warning off with:
 
 ```properties
 security-inspector.warn-unsafe-cors=false
+```
+
+## Open Actuator endpoints
+
+`management.endpoints.web.exposure.include=*` is handy while developing. Together with a chain that ends in
+`anyRequest().permitAll()`, everybody on the internet can download a heap dump and find passwords, tokens and user
+data in it. The inspector warns at startup and lists the endpoints under `openActuatorEndpoints`:
+
+```
+WARN  Anonymous users can call sensitive Actuator endpoints: GET /actuator/env shows the configuration, GET
+      /actuator/heapdump hands out the memory with passwords, tokens and user data. Require a role for
+      EndpointRequest.toAnyEndpoint().excluding("health") before the rule that opens them, or do not expose them.
+```
+
+It reports `heapdump`, `env`, `configprops`, `logfile`, `httpexchanges`, `auditevents` and `sessions`, and the
+requests that change something: `shutdown`, `restart`, `loggers`, `caches`, `env` and `sessions`. Those only count if
+the chain does not ask for a CSRF token. Endpoints on a separate `management.server.port` are not checked. In a test
+use `assertThat(inspector).protectsActuatorEndpoints()`. Turn the warning off with:
+
+```properties
+security-inspector.warn-open-actuator=false
 ```
 
 ## Hidden errors
@@ -620,6 +642,7 @@ inside of them is not noticed.
 - [x] Warning for authorization rules that never apply because an earlier rule matches first
 - [x] Warning for chains that use sessions without CSRF protection
 - [x] Warning if CORS shares sessions with every website
+- [x] Warning for sensitive Actuator endpoints that everybody can call
 - [x] Warning if errors of open endpoints are hidden behind a 401 or 403
 - [x] Web UI to browse chains and simulate requests
 - [x] Inventory of all authorization rules and `@PreAuthorize` methods, with a warning for ignored annotations

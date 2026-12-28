@@ -177,6 +177,11 @@ public class ReactiveSecurityFilterChainInspector implements SecurityFilterChain
 		return UnsafeCors.find(this, sessionChains(filtersOfChains()));
 	}
 
+	@Override
+	public List<OpenActuatorEndpoint> openActuatorEndpoints() {
+		return OpenActuatorEndpoint.find(this);
+	}
+
 	private List<List<WebFilter>> filtersOfChains() {
 		return filterChains().stream().map(ReactiveSecurityFilterChainInspector::webFilters).toList();
 	}

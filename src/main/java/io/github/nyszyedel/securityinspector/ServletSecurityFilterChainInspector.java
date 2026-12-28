@@ -272,6 +272,11 @@ public class ServletSecurityFilterChainInspector implements SecurityFilterChainI
 		return HANDLER_MAPPINGS_PRESENT ? Endpoints.describe(ServletHandlerMappings.of(this.beanFactory), this) : List.of();
 	}
 
+	@Override
+	public List<OpenActuatorEndpoint> openActuatorEndpoints() {
+		return OpenActuatorEndpoint.find(this);
+	}
+
 	private List<SecurityFilterChain> filterChains() {
 		if (!this.beanFactory.containsBean(FILTER_CHAIN_PROXY_BEAN_NAME)) {
 			return List.of();

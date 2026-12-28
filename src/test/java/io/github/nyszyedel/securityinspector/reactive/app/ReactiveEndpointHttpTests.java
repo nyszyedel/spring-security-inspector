@@ -14,7 +14,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
 		properties = { "spring.main.web-application-type=reactive",
-				"management.endpoints.web.exposure.include=securityfilterchains,securityinspector" })
+				"management.endpoints.web.exposure.include=securityfilterchains,securityinspector,env" })
 class ReactiveEndpointHttpTests {
 
 	private static final HttpClient client = HttpClient.newHttpClient();
@@ -31,6 +31,12 @@ class ReactiveEndpointHttpTests {
 			.contains("\"requestMatcher\":\"PathPattern [/api/**]\"")
 			.contains("\"pattern\":\"/actuator/securityfilterchains\"")
 			.contains("\"pattern\":\"/api/admin/users/{id}\"");
+	}
+
+	@Test
+	void findsOpenActuatorEndpoints() throws Exception {
+		assertThat(get("/actuator/securityfilterchains")).contains(
+				"\"openActuatorEndpoints\":[{\"endpoint\":\"GET /actuator/env\",\"risk\":\"shows the configuration\"}]");
 	}
 
 	@Test

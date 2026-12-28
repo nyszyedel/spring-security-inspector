@@ -8,6 +8,7 @@ import java.util.stream.Collectors;
 import io.github.nyszyedel.securityinspector.EndpointDescription;
 import io.github.nyszyedel.securityinspector.HiddenErrors;
 import io.github.nyszyedel.securityinspector.MissingCsrfProtection;
+import io.github.nyszyedel.securityinspector.OpenActuatorEndpoint;
 import io.github.nyszyedel.securityinspector.SecurityFilterChainDescription;
 import io.github.nyszyedel.securityinspector.SecurityFilterChainInspector;
 import io.github.nyszyedel.securityinspector.ShadowedAuthorizationRule;
@@ -85,6 +86,21 @@ public class SecurityFilterChainInspectorAssert
 			failWithMessage("Expected every session to be protected against CSRF but found:%n%s", missing.stream()
 				.map((chain) -> "- " + chain.message())
 				.collect(Collectors.joining(System.lineSeparator())));
+		}
+		return this;
+	}
+
+	/**
+	 * Verifies that anonymous users cannot call Actuator endpoints that hand out secrets or change the application.
+	 * @return this assertion
+	 * @see SecurityFilterChainInspector#openActuatorEndpoints()
+	 */
+	public SecurityFilterChainInspectorAssert protectsActuatorEndpoints() {
+		isNotNull();
+		List<OpenActuatorEndpoint> open = this.actual.openActuatorEndpoints();
+		if (!open.isEmpty()) {
+			failWithMessage("Expected sensitive Actuator endpoints to be protected but: %s",
+					OpenActuatorEndpoint.message(open));
 		}
 		return this;
 	}
