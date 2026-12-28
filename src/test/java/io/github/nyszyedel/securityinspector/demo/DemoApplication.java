@@ -13,6 +13,8 @@ import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.WebSecurityCustomizer;
+import org.springframework.security.crypto.password.NoOpPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -23,8 +25,8 @@ import org.springframework.web.bind.annotation.RestController;
 import static io.github.nyszyedel.securityinspector.TestMatchers.pathPattern;
 
 /**
- * Runs an application with a shadowed chain to try the web page at
- * {@code http://localhost:8080/actuator/securityinspector}.
+ * Runs an application with a shadowed chain and a weak password encoder to try the web page
+ * at {@code http://localhost:8080/actuator/securityinspector}.
  */
 @SpringBootApplication
 @EnableMethodSecurity
@@ -40,6 +42,12 @@ class DemoApplication {
 	@Bean
 	OrderService orderService() {
 		return new OrderService();
+	}
+
+	@Bean
+	@SuppressWarnings("deprecation")
+	PasswordEncoder passwordEncoder() {
+		return NoOpPasswordEncoder.getInstance();
 	}
 
 	@Bean

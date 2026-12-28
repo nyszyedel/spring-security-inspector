@@ -719,7 +719,7 @@ mvn verify -Pboot3
 ```
 
 To try the web UI, run `io.github.nyszyedel.securityinspector.demo.DemoApplication` from the test sources
-and open http://localhost:8080/actuator/securityinspector. It contains a shadowed chain on purpose.
+and open http://localhost:8080/actuator/securityinspector. It contains a shadowed chain and a weak password encoder on purpose.
 
 ## License
 
