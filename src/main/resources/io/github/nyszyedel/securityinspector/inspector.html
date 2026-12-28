@@ -328,6 +328,19 @@
 		}
 	}
 
+	function renderMixedRolePrefixes(mixed) {
+		if (mixed.length === 0) return;
+		const container = document.getElementById('shadowed');
+		container.append(element('h2', null, 'Roles with and without prefix'));
+		for (const { role, withPrefix, withoutPrefix } of mixed) {
+			const warning = element('div', 'warning');
+			warning.append('A user who passes one of these checks fails the other. ', element('strong', null, 'ROLE_' + role),
+				' is needed by ' + withPrefix.join(', ') + '. ', element('strong', null, role), ' is needed by '
+				+ withoutPrefix.join(', ') + '.');
+			container.append(warning);
+		}
+	}
+
 	function renderHiddenErrors(hidden) {
 		if (!hidden) return;
 		const container = document.getElementById('shadowed');
@@ -380,6 +393,7 @@
 			renderOpenActuatorEndpoints(report.openActuatorEndpoints);
 			renderHiddenErrors(report.hiddenErrors);
 			renderWeakPasswordEncoders(report.weakPasswordEncoders);
+			renderMixedRolePrefixes(report.mixedRolePrefixes);
 			renderEndpoints(report.endpoints);
 			renderSecuredMethods(report.securedMethods);
 			summary.textContent = report.chains.length + ' filter chains, ' + report.shadowed.length + ' shadowed, '
@@ -392,6 +406,8 @@
 					+ (report.openActuatorEndpoints.length === 1 ? 'endpoint' : 'endpoints') + ' open, ' : '')
 				+ (report.weakPasswordEncoders.length > 0 ? report.weakPasswordEncoders.length + ' weak password '
 					+ (report.weakPasswordEncoders.length === 1 ? 'encoder' : 'encoders') + ', ' : '')
+				+ (report.mixedRolePrefixes.length > 0 ? report.mixedRolePrefixes.length + ' mixed role '
+					+ (report.mixedRolePrefixes.length === 1 ? 'prefix' : 'prefixes') + ', ' : '')
 				+ report.endpoints.length + ' endpoints, ' + report.endpoints.filter((endpoint) => endpoint.open).length
 				+ ' open, ' + report.securedMethods.length + ' secured methods';
 		}

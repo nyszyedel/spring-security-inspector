@@ -192,6 +192,11 @@ public class ReactiveSecurityFilterChainInspector implements SecurityFilterChain
 		return WeakPasswordEncoder.find(this.beanFactory);
 	}
 
+	@Override
+	public List<MixedRolePrefix> mixedRolePrefixes() {
+		return MixedRolePrefix.find(this, this.beanFactory);
+	}
+
 	private List<List<WebFilter>> filtersOfChains() {
 		return filterChains().stream().map(ReactiveSecurityFilterChainInspector::webFilters).toList();
 	}

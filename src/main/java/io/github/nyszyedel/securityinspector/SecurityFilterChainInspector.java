@@ -96,6 +96,14 @@ public interface SecurityFilterChainInspector {
 	List<WeakPasswordEncoder> weakPasswordEncoders();
 
 	/**
+	 * Finds roles that are checked with the prefix {@code ROLE_} in one rule or annotation and without it in another,
+	 * for example with {@code hasRole("ADMIN")} and {@code hasAuthority("ADMIN")}. Checks that accept both are left out,
+	 * and so are applications that change the prefix with {@code GrantedAuthorityDefaults}.
+	 * @return one entry for each role, sorted by name; empty if every role is checked in one way
+	 */
+	List<MixedRolePrefix> mixedRolePrefixes();
+
+	/**
 	 * Checks whether anonymous users see the real errors of open endpoints. WebFlux applications have no such
 	 * problem, because they do not forward failed requests.
 	 * @return the chain that denies the error page, or {@code null} if errors are visible or no endpoint is open

@@ -50,6 +50,12 @@
       "defaultValue": true
     },
     {
+      "name": "security-inspector.warn-mixed-role-prefix",
+      "type": "java.lang.Boolean",
+      "description": "Whether to check for roles that are checked with and without the prefix ROLE_.",
+      "defaultValue": true
+    },
+    {
       "name": "security-inspector.warn-ignored-method-security",
       "type": "java.lang.Boolean",
       "description": "Whether to check for method security annotations that are not checked.",

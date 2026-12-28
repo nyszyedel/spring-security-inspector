@@ -287,6 +287,11 @@ public class ServletSecurityFilterChainInspector implements SecurityFilterChainI
 		return WeakPasswordEncoder.find(this.beanFactory);
 	}
 
+	@Override
+	public List<MixedRolePrefix> mixedRolePrefixes() {
+		return MixedRolePrefix.find(this, this.beanFactory);
+	}
+
 	private List<SecurityFilterChain> filterChains() {
 		if (!this.beanFactory.containsBean(FILTER_CHAIN_PROXY_BEAN_NAME)) {
 			return List.of();
