@@ -54,6 +54,9 @@ public enum SecurityProblem {
 	/** See {@link SecurityFilterChainInspector#mixedRolePrefixes()}. */
 	MIXED_ROLE_PREFIX((inspector) -> inspector.mixedRolePrefixes().stream().map(MixedRolePrefix::message).toList()),
 
+	/** See {@link SecurityFilterChainInspector#repeatedFilters()}. */
+	REPEATED_FILTER((inspector) -> inspector.repeatedFilters().stream().map(RepeatedFilter::message).toList()),
+
 	/** Annotations of {@link SecurityFilterChainInspector#securedMethods()} that are not checked. */
 	IGNORED_METHOD_SECURITY(IgnoredMethodSecurity::messages);
 

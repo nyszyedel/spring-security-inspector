@@ -56,6 +56,12 @@
       "defaultValue": true
     },
     {
+      "name": "security-inspector.warn-repeated-filter",
+      "type": "java.lang.Boolean",
+      "description": "Whether to check for filters that run twice or for requests of other chains because they are beans.",
+      "defaultValue": true
+    },
+    {
       "name": "security-inspector.warn-ignored-method-security",
       "type": "java.lang.Boolean",
       "description": "Whether to check for method security annotations that are not checked.",

@@ -104,6 +104,14 @@ public interface SecurityFilterChainInspector {
 	List<MixedRolePrefix> mixedRolePrefixes();
 
 	/**
+	 * Finds filters of the application that are part of a filter chain and also a bean, so that they run twice or for
+	 * requests of other chains. A {@code OncePerRequestFilter} that is part of every chain is left out, and so are
+	 * filters with a {@code FilterRegistrationBean}.
+	 * @return one entry for each filter; empty if every filter only runs where it should
+	 */
+	List<RepeatedFilter> repeatedFilters();
+
+	/**
 	 * Checks whether anonymous users see the real errors of open endpoints. WebFlux applications have no such
 	 * problem, because they do not forward failed requests.
 	 * @return the chain that denies the error page, or {@code null} if errors are visible or no endpoint is open

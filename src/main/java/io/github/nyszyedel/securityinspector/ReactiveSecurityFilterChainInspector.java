@@ -197,6 +197,12 @@ public class ReactiveSecurityFilterChainInspector implements SecurityFilterChain
 		return MixedRolePrefix.find(this, this.beanFactory);
 	}
 
+	@Override
+	public List<RepeatedFilter> repeatedFilters() {
+		return RepeatedFilter.find(this.beanFactory.getBeansOfType(WebFilter.class, false, false), filtersOfChains(),
+				describe(), (filter) -> false);
+	}
+
 	private List<List<WebFilter>> filtersOfChains() {
 		return filterChains().stream().map(ReactiveSecurityFilterChainInspector::webFilters).toList();
 	}

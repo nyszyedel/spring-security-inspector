@@ -1,10 +1,12 @@
 package io.github.nyszyedel.securityinspector;
 
+import java.lang.annotation.Annotation;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
@@ -32,6 +34,7 @@ import org.springframework.util.ClassUtils;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.filter.CorsFilter;
+import org.springframework.web.filter.OncePerRequestFilter;
 
 /**
  * {@link SecurityFilterChainInspector} for servlet applications. Reads the filter chains of the application's
@@ -290,6 +293,24 @@ public class ServletSecurityFilterChainInspector implements SecurityFilterChainI
 	@Override
 	public List<MixedRolePrefix> mixedRolePrefixes() {
 		return MixedRolePrefix.find(this, this.beanFactory);
+	}
+
+	@Override
+	public List<RepeatedFilter> repeatedFilters() {
+		Map<String, Filter> filters = new TreeMap<>(this.beanFactory.getBeansOfType(Filter.class, false, false));
+		this.beanFactory.getBeansOfType(FilterRegistrationBean.class)
+			.values()
+			.forEach((registration) -> filters.values().removeIf((filter) -> filter == registration.getFilter()));
+		filters.keySet().removeIf(this::hasRegistrationAnnotation);
+		return RepeatedFilter.find(filters, filterChains().stream().map(SecurityFilterChain::getFilters).toList(),
+				describe(), OncePerRequestFilter.class::isInstance);
+	}
+
+	/** The annotation is new in Spring Boot 3.5. */
+	private boolean hasRegistrationAnnotation(String beanName) {
+		String annotation = "org.springframework.boot.web.servlet.FilterRegistration";
+		return ClassUtils.isPresent(annotation, null) && this.beanFactory.findAnnotationOnBean(beanName,
+				ClassUtils.resolveClassName(annotation, null).asSubclass(Annotation.class)) != null;
 	}
 
 	private List<SecurityFilterChain> filterChains() {
