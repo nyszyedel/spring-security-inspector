@@ -97,6 +97,7 @@ SecurityFilterChain defaultChain(HttpSecurity http) throws Exception {
   "hiddenErrors": null,
   "weakPasswordEncoders": [],
   "mixedRolePrefixes": [],
+  "repeatedFilters": [],
   "securedMethods": [],
   "endpoints": []
 }
@@ -431,6 +432,25 @@ with `GrantedAuthorityDefaults`, nothing is checked. Turn the warning off with:
 
 ```properties
 security-inspector.warn-mixed-role-prefix=false
+```
+
+## Filters that run too often
+
+A filter for tokens or API keys is often a `@Component` and also added to a chain with `addFilterBefore`. Spring Boot
+registers every filter bean for all requests, so the filter also runs where nobody expects it:
+
+```
+WARN  Filter 'apiKeyFilter' is part of chain 'apiChain', but it is also a bean, and Spring runs filter beans for every
+      request. So it runs for the requests of chain 'webChain'. Create the filter in the method that builds the chain
+      instead of declaring it as a bean. A servlet filter can stay a bean with a FilterRegistrationBean that calls
+      setEnabled(false).
+```
+
+A `OncePerRequestFilter` that is part of every chain does no harm and is not reported. Other filters, and every
+`WebFilter` of a WebFlux application, run twice. Turn the warning off with:
+
+```properties
+security-inspector.warn-repeated-filter=false
 ```
 
 ## Stop the start
