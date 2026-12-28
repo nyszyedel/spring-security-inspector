@@ -15,6 +15,7 @@ import io.github.nyszyedel.securityinspector.SecurityFilterChainInspector;
 import io.github.nyszyedel.securityinspector.SecurityProblem;
 import io.github.nyszyedel.securityinspector.ShadowedAuthorizationRule;
 import io.github.nyszyedel.securityinspector.ShadowedSecurityFilterChain;
+import io.github.nyszyedel.securityinspector.UnhandledEndpoint;
 import io.github.nyszyedel.securityinspector.UnsafeCors;
 import org.assertj.core.api.AbstractAssert;
 
@@ -116,6 +117,20 @@ public class SecurityFilterChainInspectorAssert
 			failWithMessage("Expected every session to be protected against CSRF but found:%n%s", missing.stream()
 				.map((chain) -> "- " + chain.message())
 				.collect(Collectors.joining(System.lineSeparator())));
+		}
+		return this;
+	}
+
+	/**
+	 * Verifies that a filter chain handles every endpoint.
+	 * @return this assertion
+	 * @see SecurityFilterChainInspector#unhandledEndpoints()
+	 */
+	public SecurityFilterChainInspectorAssert hasNoUnhandledEndpoints() {
+		isNotNull();
+		List<UnhandledEndpoint> unhandled = this.actual.unhandledEndpoints();
+		if (!unhandled.isEmpty()) {
+			failWithMessage("Expected a chain for every endpoint but: %s", UnhandledEndpoint.message(unhandled));
 		}
 		return this;
 	}

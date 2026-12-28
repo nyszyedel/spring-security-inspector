@@ -74,6 +74,14 @@ public interface SecurityFilterChainInspector {
 	List<UnsafeCors> unsafeCors();
 
 	/**
+	 * Finds endpoints that no chain handles, for example {@code /reports} if the only chain has
+	 * {@code securityMatcher("/api/**")}. Endpoints that a method security annotation protects are left out, and so are
+	 * those that {@code WebSecurityCustomizer#ignoring()} excludes on purpose.
+	 * @return unhandled endpoints sorted by path pattern; empty if every endpoint has a chain
+	 */
+	List<UnhandledEndpoint> unhandledEndpoints();
+
+	/**
 	 * Finds Actuator endpoints that hand out secrets or change the application, such as {@code heapdump}, and that
 	 * anonymous users can call. Endpoints that change something only count if they need no CSRF token.
 	 * @return open endpoints sorted by path pattern, each operation once; empty if every sensitive endpoint is protected

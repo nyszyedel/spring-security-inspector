@@ -92,6 +92,7 @@ SecurityFilterChain defaultChain(HttpSecurity http) throws Exception {
   "shadowedRules": [],
   "missingCsrfProtection": [],
   "unsafeCors": [],
+  "unhandledEndpoints": [],
   "openActuatorEndpoints": [],
   "hiddenErrors": null,
   "weakPasswordEncoders": [],
@@ -316,6 +317,32 @@ warning off with:
 
 ```properties
 security-inspector.warn-unsafe-cors=false
+```
+
+## Endpoints without a chain
+
+A chain with a `securityMatcher` only handles the requests it matches. If it is the only one, Spring Security does
+nothing for all other requests:
+
+```java
+http.securityMatcher("/api/**")
+    .authorizeHttpRequests((requests) -> requests.anyRequest().authenticated())
+```
+
+`GET /reports` is then open to everybody, although the rule looks like it covers any request. The inspector warns at
+startup and lists the endpoints under `unhandledEndpoints`:
+
+```
+WARN  No SecurityFilterChain handles GET /reports. Everybody can call these endpoints, without CSRF protection and security
+      headers. Add a last chain without securityMatcher that ends in anyRequest().authenticated().
+```
+
+Endpoints with a checked annotation such as `@PreAuthorize` are left out, and so are paths that
+`WebSecurityCustomizer` ignores on purpose. In a test use `assertThat(inspector).hasNoUnhandledEndpoints()`. Turn the
+warning off with:
+
+```properties
+security-inspector.warn-unhandled-endpoints=false
 ```
 
 ## Open Actuator endpoints
@@ -692,6 +719,7 @@ inside of them is not noticed.
 - [x] Warning for authorization rules that never apply because an earlier rule matches first
 - [x] Warning for chains that use sessions without CSRF protection
 - [x] Warning if CORS shares sessions with every website
+- [x] Warning for endpoints that no chain handles
 - [x] Warning for sensitive Actuator endpoints that everybody can call
 - [x] Warning if errors of open endpoints are hidden behind a 401 or 403
 - [x] Warning for password encoders that do not protect passwords

@@ -14,6 +14,12 @@
       "defaultValue": true
     },
     {
+      "name": "security-inspector.warn-unhandled-endpoints",
+      "type": "java.lang.Boolean",
+      "description": "Whether to check for endpoints that no filter chain handles.",
+      "defaultValue": true
+    },
+    {
       "name": "security-inspector.warn-missing-csrf",
       "type": "java.lang.Boolean",
       "description": "Whether to check for filter chains that use sessions without CSRF protection.",

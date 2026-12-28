@@ -273,6 +273,11 @@ public class ServletSecurityFilterChainInspector implements SecurityFilterChainI
 	}
 
 	@Override
+	public List<UnhandledEndpoint> unhandledEndpoints() {
+		return UnhandledEndpoint.find(this);
+	}
+
+	@Override
 	public List<OpenActuatorEndpoint> openActuatorEndpoints() {
 		return OpenActuatorEndpoint.find(this);
 	}

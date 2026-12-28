@@ -18,7 +18,7 @@ import org.springframework.web.method.HandlerMethod;
  */
 final class Endpoints {
 
-	private static final String ANY = "ANY";
+	static final String ANY = "ANY";
 
 	private static final Set<String> RESTRICTING = Set.of("@PreAuthorize", "@PostAuthorize", "@Secured",
 			"@RolesAllowed", "@DenyAll");

@@ -18,6 +18,12 @@ public enum SecurityProblem {
 	/** See {@link SecurityFilterChainInspector#shadowedRules()}. */
 	SHADOWED_RULES((inspector) -> inspector.shadowedRules().stream().map(ShadowedAuthorizationRule::message).toList()),
 
+	/** See {@link SecurityFilterChainInspector#unhandledEndpoints()}. */
+	UNHANDLED_ENDPOINTS((inspector) -> {
+		List<UnhandledEndpoint> unhandled = inspector.unhandledEndpoints();
+		return unhandled.isEmpty() ? List.of() : List.of(UnhandledEndpoint.message(unhandled));
+	}),
+
 	/** See {@link SecurityFilterChainInspector#missingCsrfProtection()}. */
 	MISSING_CSRF((inspector) -> inspector.missingCsrfProtection()
 		.stream()

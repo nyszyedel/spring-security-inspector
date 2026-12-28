@@ -29,7 +29,7 @@ public class SecurityFilterChainsEndpoint {
 	@ReadOperation
 	public SecurityFilterChainsReport securityFilterChains() {
 		return new SecurityFilterChainsReport(this.inspector.describe(), this.inspector.shadowedChains(),
-				this.inspector.shadowedRules(), this.inspector.missingCsrfProtection(),
+				this.inspector.shadowedRules(), this.inspector.unhandledEndpoints(), this.inspector.missingCsrfProtection(),
 				this.inspector.unsafeCors(), this.inspector.openActuatorEndpoints(), this.inspector.hiddenErrors(),
 				this.inspector.weakPasswordEncoders(), this.inspector.securedMethods(), this.inspector.endpoints());
 	}
@@ -68,6 +68,7 @@ public class SecurityFilterChainsEndpoint {
 	 * @param chains filter chains in the order they are tried
 	 * @param shadowed request patterns that never reach their chain because an earlier chain matches them
 	 * @param shadowedRules authorization rules that never apply because an earlier rule matches first
+	 * @param unhandledEndpoints endpoints that no chain handles, so everybody can call them
 	 * @param missingCsrfProtection chains that accept the session of a logged-in user without checking CSRF tokens
 	 * @param unsafeCors chains that share the session of a logged-in user with every website
 	 * @param openActuatorEndpoints sensitive Actuator endpoints that anonymous users can call
@@ -78,7 +79,7 @@ public class SecurityFilterChainsEndpoint {
 	 */
 	public record SecurityFilterChainsReport(List<SecurityFilterChainDescription> chains,
 			List<ShadowedSecurityFilterChain> shadowed, List<ShadowedAuthorizationRule> shadowedRules,
-			List<MissingCsrfProtection> missingCsrfProtection, List<UnsafeCors> unsafeCors,
+			List<UnhandledEndpoint> unhandledEndpoints, List<MissingCsrfProtection> missingCsrfProtection, List<UnsafeCors> unsafeCors,
 			List<OpenActuatorEndpoint> openActuatorEndpoints, @Nullable HiddenErrors hiddenErrors,
 			List<WeakPasswordEncoder> weakPasswordEncoders, List<SecuredMethodDescription> securedMethods,
 			List<EndpointDescription> endpoints) {
