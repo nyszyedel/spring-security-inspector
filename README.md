@@ -96,6 +96,7 @@ SecurityFilterChain defaultChain(HttpSecurity http) throws Exception {
   "openActuatorEndpoints": [],
   "hiddenErrors": null,
   "weakPasswordEncoders": [],
+  "mixedRolePrefixes": [],
   "securedMethods": [],
   "endpoints": []
 }
@@ -411,6 +412,25 @@ weak encoder. Encoders that are not beans are not found. Turn the warning off wi
 
 ```properties
 security-inspector.warn-weak-passwords=false
+```
+
+## Roles with and without prefix
+
+`hasRole("ADMIN")` needs the authority `ROLE_ADMIN`, `hasAuthority("ADMIN")` needs `ADMIN`. A user usually has only one of
+them, so an application that uses both locks its administrators out somewhere. The inspector compares all authorization
+rules, `@PreAuthorize`, `@Secured` and `@RolesAllowed`:
+
+```
+WARN  Role ADMIN is checked with and without the prefix ROLE_, so a user who passes one check fails the other. These need
+      the authority ROLE_ADMIN: hasRole('ADMIN') for PathPattern [/admin/**] in chain 'webChain'. These need ADMIN:
+      @PreAuthorize("hasAuthority('ADMIN')") at orderService.delete(Long). [...]
+```
+
+A check that accepts both, such as `hasAnyAuthority("ADMIN", "ROLE_ADMIN")`, is fine. If the application changes the prefix
+with `GrantedAuthorityDefaults`, nothing is checked. Turn the warning off with:
+
+```properties
+security-inspector.warn-mixed-role-prefix=false
 ```
 
 ## Stop the start
