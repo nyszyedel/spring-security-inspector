@@ -277,6 +277,11 @@ public class ServletSecurityFilterChainInspector implements SecurityFilterChainI
 		return OpenActuatorEndpoint.find(this);
 	}
 
+	@Override
+	public List<WeakPasswordEncoder> weakPasswordEncoders() {
+		return WeakPasswordEncoder.find(this.beanFactory);
+	}
+
 	private List<SecurityFilterChain> filterChains() {
 		if (!this.beanFactory.containsBean(FILTER_CHAIN_PROXY_BEAN_NAME)) {
 			return List.of();

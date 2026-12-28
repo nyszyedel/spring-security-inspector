@@ -81,6 +81,13 @@ public interface SecurityFilterChainInspector {
 	List<OpenActuatorEndpoint> openActuatorEndpoints();
 
 	/**
+	 * Finds {@code PasswordEncoder} beans that store new passwords as plain text, with a fast hash such as MD5 or
+	 * SHA-256, or with BCrypt below its default strength. Encoders that are not beans are not found.
+	 * @return weak encoders; empty if every encoder protects the passwords
+	 */
+	List<WeakPasswordEncoder> weakPasswordEncoders();
+
+	/**
 	 * Checks whether anonymous users see the real errors of open endpoints. WebFlux applications have no such
 	 * problem, because they do not forward failed requests.
 	 * @return the chain that denies the error page, or {@code null} if errors are visible or no endpoint is open

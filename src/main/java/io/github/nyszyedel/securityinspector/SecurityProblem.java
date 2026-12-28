@@ -1,0 +1,72 @@
+package io.github.nyszyedel.securityinspector;
+
+import java.util.List;
+import java.util.Locale;
+import java.util.function.Function;
+
+/**
+ * The kinds of problems the inspector finds in the security setup of an application.
+ */
+public enum SecurityProblem {
+
+	/** See {@link SecurityFilterChainInspector#shadowedChains()}. */
+	SHADOWED_CHAINS((inspector) -> inspector.shadowedChains()
+		.stream()
+		.map(ShadowedSecurityFilterChain::message)
+		.toList()),
+
+	/** See {@link SecurityFilterChainInspector#shadowedRules()}. */
+	SHADOWED_RULES((inspector) -> inspector.shadowedRules().stream().map(ShadowedAuthorizationRule::message).toList()),
+
+	/** See {@link SecurityFilterChainInspector#missingCsrfProtection()}. */
+	MISSING_CSRF((inspector) -> inspector.missingCsrfProtection()
+		.stream()
+		.map(MissingCsrfProtection::message)
+		.toList()),
+
+	/** See {@link SecurityFilterChainInspector#unsafeCors()}. */
+	UNSAFE_CORS((inspector) -> inspector.unsafeCors().stream().map(UnsafeCors::message).toList()),
+
+	/** See {@link SecurityFilterChainInspector#openActuatorEndpoints()}. */
+	OPEN_ACTUATOR((inspector) -> {
+		List<OpenActuatorEndpoint> open = inspector.openActuatorEndpoints();
+		return open.isEmpty() ? List.of() : List.of(OpenActuatorEndpoint.message(open));
+	}),
+
+	/** See {@link SecurityFilterChainInspector#hiddenErrors()}. */
+	HIDDEN_ERRORS((inspector) -> {
+		HiddenErrors hidden = inspector.hiddenErrors();
+		return (hidden != null) ? List.of(hidden.message()) : List.of();
+	}),
+
+	/** See {@link SecurityFilterChainInspector#weakPasswordEncoders()}. */
+	WEAK_PASSWORDS((inspector) -> inspector.weakPasswordEncoders()
+		.stream()
+		.map(WeakPasswordEncoder::message)
+		.toList()),
+
+	/** Annotations of {@link SecurityFilterChainInspector#securedMethods()} that are not checked. */
+	IGNORED_METHOD_SECURITY(IgnoredMethodSecurity::messages);
+
+	private final Function<SecurityFilterChainInspector, List<String>> check;
+
+	SecurityProblem(Function<SecurityFilterChainInspector, List<String>> check) {
+		this.check = check;
+	}
+
+	/**
+	 * @param inspector inspector of the application
+	 * @return one message for each problem of this kind, with the way to fix it; empty if there is none
+	 */
+	public List<String> find(SecurityFilterChainInspector inspector) {
+		return this.check.apply(inspector);
+	}
+
+	/**
+	 * @return the property that turns this check off, for example {@code security-inspector.warn-shadowed-chains}
+	 */
+	public String property() {
+		return "security-inspector.warn-" + name().toLowerCase(Locale.ROOT).replace('_', '-');
+	}
+
+}

@@ -77,7 +77,7 @@ class SecurityInspectorAutoConfigurationTests {
 			.withPropertyValues("management.endpoints.web.exposure.include=*")
 			.run((context) -> assertThat(context).hasNotFailed()
 				.doesNotHaveBean(SecurityFilterChainInspector.class)
-				.doesNotHaveBean(ShadowedChainsLogger.class)
+				.doesNotHaveBean(SecurityProblemsLogger.class)
 				.doesNotHaveBean(SecurityFilterChainsEndpoint.class));
 	}
 
@@ -91,7 +91,7 @@ class SecurityInspectorAutoConfigurationTests {
 			.withClassLoader(new FilteredClassLoader(FilterChainProxy.class))
 			.withPropertyValues("management.endpoints.web.exposure.include=*")
 			.run((context) -> assertThat(context).hasSingleBean(ReactiveSecurityFilterChainInspector.class)
-				.hasSingleBean(ShadowedChainsLogger.class)
+				.hasSingleBean(SecurityProblemsLogger.class)
 				.hasSingleBean(SecurityFilterChainsEndpoint.class));
 	}
 

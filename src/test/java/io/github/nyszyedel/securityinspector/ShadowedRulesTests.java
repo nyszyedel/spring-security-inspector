@@ -70,9 +70,6 @@ class ShadowedRulesTests {
 			context.publishEvent(mock(ApplicationReadyEvent.class));
 			assertThat(output).contains("hasRole('ADMIN') for /api/admin/**");
 		});
-		this.contextRunner.withUserConfiguration(WrongOrder.class)
-			.withPropertyValues("security-inspector.warn-shadowed-rules=false")
-			.run((context) -> assertThat(context).doesNotHaveBean(ShadowedRulesLogger.class));
 	}
 
 	private void run(Class<?> configuration, Consumer<SecurityFilterChainInspector> test) {

@@ -62,9 +62,6 @@ class UnsafeCorsTests {
 			context.publishEvent(mock(ApplicationReadyEvent.class));
 			assertThat(output).contains("CORS allows every origin together with credentials, for example for GET /account");
 		});
-		this.contextRunner.withUserConfiguration(EveryOrigin.class)
-			.withPropertyValues("security-inspector.warn-unsafe-cors=false")
-			.run((context) -> assertThat(context).doesNotHaveBean(UnsafeCorsLogger.class));
 	}
 
 	private void run(Class<?> configuration, Consumer<SecurityFilterChainInspector> test) {

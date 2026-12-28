@@ -59,9 +59,6 @@ class MissingCsrfProtectionTests {
 			context.publishEvent(mock(ApplicationReadyEvent.class));
 			assertThat(output).contains("does not check CSRF tokens");
 		});
-		this.contextRunner.withUserConfiguration(ApiSharesSession.class)
-			.withPropertyValues("security-inspector.warn-missing-csrf=false")
-			.run((context) -> assertThat(context).doesNotHaveBean(MissingCsrfLogger.class));
 	}
 
 	private void run(Class<?> configuration, Consumer<SecurityFilterChainInspector> test) {

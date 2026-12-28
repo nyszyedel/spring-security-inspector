@@ -304,6 +304,18 @@
 		}
 	}
 
+	function renderWeakPasswordEncoders(encoders) {
+		if (encoders.length === 0) return;
+		const container = document.getElementById('shadowed');
+		container.append(element('h2', null, 'Weak password encoders'));
+		for (const encoder of encoders) {
+			const warning = element('div', 'warning');
+			warning.append(element('strong', null, encoder.beanName), ' does not protect new passwords: ' + encoder.encoder + ' '
+				+ encoder.reason + '. Use ', element('code', null, 'PasswordEncoderFactories.createDelegatingPasswordEncoder()'), '.');
+			container.append(warning);
+		}
+	}
+
 	function renderHiddenErrors(hidden) {
 		if (!hidden) return;
 		const container = document.getElementById('shadowed');
@@ -354,6 +366,7 @@
 			renderUnsafeCors(report.unsafeCors);
 			renderOpenActuatorEndpoints(report.openActuatorEndpoints);
 			renderHiddenErrors(report.hiddenErrors);
+			renderWeakPasswordEncoders(report.weakPasswordEncoders);
 			renderEndpoints(report.endpoints);
 			renderSecuredMethods(report.securedMethods);
 			summary.textContent = report.chains.length + ' filter chains, ' + report.shadowed.length + ' shadowed, '
@@ -363,6 +376,8 @@
 				+ (report.unsafeCors.length > 0 ? report.unsafeCors.length + ' with unsafe CORS, ' : '')
 				+ (report.openActuatorEndpoints.length > 0 ? report.openActuatorEndpoints.length + ' sensitive Actuator '
 					+ (report.openActuatorEndpoints.length === 1 ? 'endpoint' : 'endpoints') + ' open, ' : '')
+				+ (report.weakPasswordEncoders.length > 0 ? report.weakPasswordEncoders.length + ' weak password '
+					+ (report.weakPasswordEncoders.length === 1 ? 'encoder' : 'encoders') + ', ' : '')
 				+ report.endpoints.length + ' endpoints, ' + report.endpoints.filter((endpoint) => endpoint.open).length
 				+ ' open, ' + report.securedMethods.length + ' secured methods';
 		}

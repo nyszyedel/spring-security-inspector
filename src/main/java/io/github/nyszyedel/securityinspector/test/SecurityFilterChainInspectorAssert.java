@@ -1,6 +1,7 @@
 package io.github.nyszyedel.securityinspector.test;
 
 import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 import java.util.stream.Collectors;
@@ -11,6 +12,7 @@ import io.github.nyszyedel.securityinspector.MissingCsrfProtection;
 import io.github.nyszyedel.securityinspector.OpenActuatorEndpoint;
 import io.github.nyszyedel.securityinspector.SecurityFilterChainDescription;
 import io.github.nyszyedel.securityinspector.SecurityFilterChainInspector;
+import io.github.nyszyedel.securityinspector.SecurityProblem;
 import io.github.nyszyedel.securityinspector.ShadowedAuthorizationRule;
 import io.github.nyszyedel.securityinspector.ShadowedSecurityFilterChain;
 import io.github.nyszyedel.securityinspector.UnsafeCors;
@@ -24,6 +26,34 @@ public class SecurityFilterChainInspectorAssert
 
 	SecurityFilterChainInspectorAssert(SecurityFilterChainInspector actual) {
 		super(actual, SecurityFilterChainInspectorAssert.class);
+	}
+
+	/**
+	 * Verifies that no check of the inspector finds a problem, and lists all of them otherwise.
+	 * @return this assertion
+	 * @see SecurityProblem
+	 */
+	public SecurityFilterChainInspectorAssert hasNoProblems() {
+		return hasNoProblemsExcept();
+	}
+
+	/**
+	 * Verifies that no check of the inspector finds a problem, and lists all of them otherwise.
+	 * @param accepted kinds of problems that are fine in this application
+	 * @return this assertion
+	 */
+	public SecurityFilterChainInspectorAssert hasNoProblemsExcept(SecurityProblem... accepted) {
+		isNotNull();
+		List<SecurityProblem> skipped = List.of(accepted);
+		List<String> problems = Arrays.stream(SecurityProblem.values())
+			.filter((problem) -> !skipped.contains(problem))
+			.flatMap((problem) -> problem.find(this.actual).stream().map((message) -> "- " + problem + ": " + message))
+			.toList();
+		if (!problems.isEmpty()) {
+			failWithMessage("Expected no security problems but found:%n%s",
+					String.join(System.lineSeparator(), problems));
+		}
+		return this;
 	}
 
 	/**

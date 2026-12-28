@@ -1,0 +1,60 @@
+{
+  "groups": [],
+  "properties": [
+    {
+      "name": "security-inspector.warn-shadowed-chains",
+      "type": "java.lang.Boolean",
+      "description": "Whether to check for filter chains that never receive requests because an earlier chain matches them first.",
+      "defaultValue": true
+    },
+    {
+      "name": "security-inspector.warn-shadowed-rules",
+      "type": "java.lang.Boolean",
+      "description": "Whether to check for authorization rules that never apply because an earlier rule matches first.",
+      "defaultValue": true
+    },
+    {
+      "name": "security-inspector.warn-missing-csrf",
+      "type": "java.lang.Boolean",
+      "description": "Whether to check for filter chains that use sessions without CSRF protection.",
+      "defaultValue": true
+    },
+    {
+      "name": "security-inspector.warn-unsafe-cors",
+      "type": "java.lang.Boolean",
+      "description": "Whether to check for filter chains that share sessions with every website through CORS.",
+      "defaultValue": true
+    },
+    {
+      "name": "security-inspector.warn-open-actuator",
+      "type": "java.lang.Boolean",
+      "description": "Whether to check for sensitive Actuator endpoints that anonymous users can call.",
+      "defaultValue": true
+    },
+    {
+      "name": "security-inspector.warn-hidden-errors",
+      "type": "java.lang.Boolean",
+      "description": "Whether to check for open endpoints whose errors are hidden behind a 401 or 403.",
+      "defaultValue": true
+    },
+    {
+      "name": "security-inspector.warn-weak-passwords",
+      "type": "java.lang.Boolean",
+      "description": "Whether to check for PasswordEncoder beans that store passwords as plain text or with a weak hash.",
+      "defaultValue": true
+    },
+    {
+      "name": "security-inspector.warn-ignored-method-security",
+      "type": "java.lang.Boolean",
+      "description": "Whether to check for method security annotations that are not checked.",
+      "defaultValue": true
+    },
+    {
+      "name": "security-inspector.fail-on-problems",
+      "type": "java.lang.Boolean",
+      "description": "Whether to stop the start of the application if one of the checks finds a problem.",
+      "defaultValue": false
+    }
+  ],
+  "hints": []
+}

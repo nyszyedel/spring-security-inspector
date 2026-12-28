@@ -2,6 +2,7 @@ package io.github.nyszyedel.securityinspector.actuator;
 
 import io.github.nyszyedel.securityinspector.OpenActuatorEndpoint;
 import io.github.nyszyedel.securityinspector.SecurityFilterChainInspector;
+import io.github.nyszyedel.securityinspector.SecurityProblemsException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
@@ -55,6 +56,25 @@ class OpenActuatorEndpointTests {
 			assertThat(context.getBean(SecurityFilterChainInspector.class).openActuatorEndpoints()).hasSize(1);
 			assertThat(output).doesNotContain("sensitive Actuator endpoints");
 		}
+	}
+
+	@Test
+	void stopsTheStartBeforeTheServerAcceptsRequests(CapturedOutput output) {
+		assertThatExceptionOfType(SecurityProblemsException.class)
+			.isThrownBy(() -> run("env", "security-inspector.fail-on-problems=true"))
+			.withMessageContaining("- Anonymous users can call sensitive Actuator endpoints: GET /actuator/env")
+			.withMessageContaining("(security-inspector.warn-open-actuator)");
+		assertThat(output).contains("APPLICATION FAILED TO START").doesNotContain("Tomcat started on port");
+	}
+
+	@Test
+	void startsIfTheProblemIsAccepted() {
+		try (ConfigurableApplicationContext context = run("env", "security-inspector.fail-on-problems=true",
+				"security-inspector.warn-open-actuator=false", "spring.main.lazy-initialization=true")) {
+			assertThat(context.isRunning()).isTrue();
+		}
+		assertThatExceptionOfType(SecurityProblemsException.class).isThrownBy(
+				() -> run("env", "security-inspector.fail-on-problems=true", "spring.main.lazy-initialization=true"));
 	}
 
 	private static ConfigurableApplicationContext run(String exposed, String... properties) {

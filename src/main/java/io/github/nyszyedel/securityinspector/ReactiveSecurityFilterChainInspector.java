@@ -182,6 +182,11 @@ public class ReactiveSecurityFilterChainInspector implements SecurityFilterChain
 		return OpenActuatorEndpoint.find(this);
 	}
 
+	@Override
+	public List<WeakPasswordEncoder> weakPasswordEncoders() {
+		return WeakPasswordEncoder.find(this.beanFactory);
+	}
+
 	private List<List<WebFilter>> filtersOfChains() {
 		return filterChains().stream().map(ReactiveSecurityFilterChainInspector::webFilters).toList();
 	}

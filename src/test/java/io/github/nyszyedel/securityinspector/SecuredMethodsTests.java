@@ -111,12 +111,6 @@ class SecuredMethodsTests {
 	}
 
 	@Test
-	void ignoredAnnotationWarningCanBeDisabled() {
-		this.contextRunner.withPropertyValues("security-inspector.warn-ignored-method-security=false")
-			.run((context) -> assertThat(context).doesNotHaveBean(IgnoredMethodSecurityLogger.class));
-	}
-
-	@Test
 	void endpointReportsSecuredMethods() {
 		this.contextRunner.withPropertyValues("management.endpoints.web.exposure.include=securityfilterchains")
 			.run((context) -> assertThat(

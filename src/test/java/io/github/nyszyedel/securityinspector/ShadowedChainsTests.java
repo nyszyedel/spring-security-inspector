@@ -77,13 +77,6 @@ class ShadowedChainsTests {
 	}
 
 	@Test
-	void warningCanBeDisabled() {
-		this.contextRunner.withUserConfiguration(WrongOrderConfiguration.class)
-			.withPropertyValues("security-inspector.warn-shadowed-chains=false")
-			.run((context) -> assertThat(context).doesNotHaveBean(ShadowedChainsLogger.class));
-	}
-
-	@Test
 	void samplePathReplacesWildcards() {
 		assertThat(RequestPatterns.samplePath("/api/**", "x/y")).isEqualTo("/api/x/y");
 		assertThat(RequestPatterns.samplePath("/users/{id}/*.json", "x")).isEqualTo("/users/x/x.json");

@@ -31,7 +31,7 @@ public class SecurityFilterChainsEndpoint {
 		return new SecurityFilterChainsReport(this.inspector.describe(), this.inspector.shadowedChains(),
 				this.inspector.shadowedRules(), this.inspector.missingCsrfProtection(),
 				this.inspector.unsafeCors(), this.inspector.openActuatorEndpoints(), this.inspector.hiddenErrors(),
-				this.inspector.securedMethods(), this.inspector.endpoints());
+				this.inspector.weakPasswordEncoders(), this.inspector.securedMethods(), this.inspector.endpoints());
 	}
 
 	/**
@@ -72,6 +72,7 @@ public class SecurityFilterChainsEndpoint {
 	 * @param unsafeCors chains that share the session of a logged-in user with every website
 	 * @param openActuatorEndpoints sensitive Actuator endpoints that anonymous users can call
 	 * @param hiddenErrors why anonymous users do not see the real errors of open endpoints; {@code null} if they do
+	 * @param weakPasswordEncoders password encoders that do not protect new passwords
 	 * @param securedMethods bean methods guarded by method security annotations
 	 * @param endpoints controller methods and Actuator endpoints with the rule that applies to them
 	 */
@@ -79,7 +80,8 @@ public class SecurityFilterChainsEndpoint {
 			List<ShadowedSecurityFilterChain> shadowed, List<ShadowedAuthorizationRule> shadowedRules,
 			List<MissingCsrfProtection> missingCsrfProtection, List<UnsafeCors> unsafeCors,
 			List<OpenActuatorEndpoint> openActuatorEndpoints, @Nullable HiddenErrors hiddenErrors,
-			List<SecuredMethodDescription> securedMethods, List<EndpointDescription> endpoints) {
+			List<WeakPasswordEncoder> weakPasswordEncoders, List<SecuredMethodDescription> securedMethods,
+			List<EndpointDescription> endpoints) {
 	}
 
 }
