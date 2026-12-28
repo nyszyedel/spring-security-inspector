@@ -94,6 +94,7 @@ SecurityFilterChain defaultChain(HttpSecurity http) throws Exception {
   "unsafeCors": [],
   "openActuatorEndpoints": [],
   "hiddenErrors": null,
+  "weakPasswordEncoders": [],
   "securedMethods": [],
   "endpoints": []
 }
@@ -367,6 +368,44 @@ Only the forward is opened by that rule, a direct request to `/error` still need
 security-inspector.warn-hidden-errors=false
 ```
 
+## Weak password encoders
+
+`NoOpPasswordEncoder` often survives from a tutorial. The inspector warns if a `PasswordEncoder` bean stores new
+passwords as plain text, with a fast hash such as MD5 or SHA-256, or with BCrypt below its default strength:
+
+```
+WARN  PasswordEncoder 'passwordEncoder' does not protect new passwords: NoOpPasswordEncoder stores them as plain text.
+      Use PasswordEncoderFactories.createDelegatingPasswordEncoder(), it can still check old passwords if you set the
+      old encoder with setDefaultPasswordEncoderForMatches.
+```
+
+A `DelegatingPasswordEncoder` is fine as long as it encodes new passwords well, even if it still checks old ones with a
+weak encoder. Encoders that are not beans are not found. Turn the warning off with:
+
+```properties
+security-inspector.warn-weak-passwords=false
+```
+
+## Stop the start
+
+Warnings are easy to miss. With this property the application does not start if one of the checks finds a problem:
+
+```properties
+security-inspector.fail-on-problems=true
+```
+
+It stops before the server accepts requests, and lists all problems at once with the property that accepts each of them:
+
+```
+APPLICATION FAILED TO START
+
+Description:
+
+The security setup has problems:
+
+- PasswordEncoder 'passwordEncoder' does not protect new passwords: [...] (security-inspector.warn-weak-passwords)
+```
+
 ## Authorization rules
 
 Every chain lists its `authorizeHttpRequests` rules under `authorizationRules`, in the order they are checked:
@@ -495,7 +534,10 @@ Requirements: Java 17+, Spring Boot 3.5 or 4 with Spring Security, on the servle
 Boot 3.5, chains configured with plain strings like `securityMatcher("/api/**")` use MVC or Ant matchers, which the
 inspector reads as well.
 
-The library is available from Maven Central:
+Version 1.0.0 with everything described here is not released yet. Until then use 0.6.0 from
+[JitPack](https://jitpack.io/#nyszyedel/spring-security-inspector), or run `mvn install` in a clone of this repository.
+
+From 1.0.0 on the library is available from Maven Central:
 
 ```xml
 <dependency>
@@ -565,6 +607,11 @@ class SecurityRulesTests {
     SecurityFilterChainInspector inspector;
 
     @Test
+    void setupHasNoProblems() {
+        assertThat(inspector).hasNoProblems();
+    }
+
+    @Test
     void chainsAreTriedInTheRightOrder() {
         assertThat(inspector).hasNoShadowedChains()
             .hasNoShadowedRules()
@@ -593,6 +640,9 @@ class SecurityRulesTests {
 
 }
 ```
+
+`hasNoProblems` runs every check that also warns at startup and lists all findings at once. If one of them is fine in
+your application, use `hasNoProblemsExcept(SecurityProblem.MISSING_CSRF)`.
 
 Requests are simulated, nothing is sent and no controller runs. The user is anonymous unless roles or
 authorities are given, and `withRoles` adds the `ROLE_` prefix. A failing assertion says what happened instead:
@@ -644,6 +694,8 @@ inside of them is not noticed.
 - [x] Warning if CORS shares sessions with every website
 - [x] Warning for sensitive Actuator endpoints that everybody can call
 - [x] Warning if errors of open endpoints are hidden behind a 401 or 403
+- [x] Warning for password encoders that do not protect passwords
+- [x] Stop the start of an application with security problems
 - [x] Web UI to browse chains and simulate requests
 - [x] Inventory of all authorization rules and `@PreAuthorize` methods, with a warning for ignored annotations
 - [x] Fluent test assertions: `assertThat(inspector).request("DELETE", "/api/admin/users").isDenied()`
