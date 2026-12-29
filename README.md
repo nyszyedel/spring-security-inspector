@@ -563,6 +563,16 @@ WARN  @Secured({"ROLE_SUPPORT"}) on orderService.refund(Long) is not checked.
       Add @EnableMethodSecurity(securedEnabled = true) to a configuration class.
 ```
 
+An enabled annotation is ignored just as silently on a `private`, `final` or `static` method. Spring checks method
+security in a proxy, a subclass of the bean, and a subclass only sees calls of methods it can override. For these methods
+`obstacle` names the modifier that is in the way:
+
+```
+WARN  @PreAuthorize("hasRole('ADMIN')") on orderService.refund(Long) is not checked. Spring checks it in a proxy, and a
+      proxy never sees calls of a private method. Move the annotation to a method that other beans call and that is not
+      private, final or static.
+```
+
 Turn the warning off with:
 
 ```properties
