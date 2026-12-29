@@ -30,7 +30,7 @@ public class SecurityFilterChainsEndpoint {
 	public SecurityFilterChainsReport securityFilterChains() {
 		return new SecurityFilterChainsReport(this.inspector.describe(), this.inspector.shadowedChains(),
 				this.inspector.shadowedRules(), this.inspector.unhandledEndpoints(), this.inspector.missingCsrfProtection(),
-				this.inspector.unsafeCors(), this.inspector.missingFrameOptions(), this.inspector.openActuatorEndpoints(), this.inspector.hiddenErrors(),
+				this.inspector.unsafeCors(), this.inspector.missingFrameOptions(), this.inspector.openWriteEndpoints(), this.inspector.openActuatorEndpoints(), this.inspector.hiddenErrors(),
 				this.inspector.weakPasswordEncoders(), this.inspector.mixedRolePrefixes(), this.inspector.repeatedFilters(),
 				this.inspector.securedMethods(), this.inspector.endpoints());
 	}
@@ -73,6 +73,7 @@ public class SecurityFilterChainsEndpoint {
 	 * @param missingCsrfProtection chains that accept the session of a logged-in user without checking CSRF tokens
 	 * @param unsafeCors chains that share the session of a logged-in user with every website
 	 * @param missingFrameOptions chains whose pages every website can show in a frame
+	 * @param openWriteEndpoints endpoints for PUT, PATCH and DELETE that anonymous users can call, probably by accident
 	 * @param openActuatorEndpoints sensitive Actuator endpoints that anonymous users can call
 	 * @param hiddenErrors why anonymous users do not see the real errors of open endpoints; {@code null} if they do
 	 * @param weakPasswordEncoders password encoders that do not protect new passwords
@@ -84,7 +85,7 @@ public class SecurityFilterChainsEndpoint {
 	public record SecurityFilterChainsReport(List<SecurityFilterChainDescription> chains,
 			List<ShadowedSecurityFilterChain> shadowed, List<ShadowedAuthorizationRule> shadowedRules,
 			List<UnhandledEndpoint> unhandledEndpoints, List<MissingCsrfProtection> missingCsrfProtection, List<UnsafeCors> unsafeCors,
-			List<MissingFrameOptions> missingFrameOptions, List<OpenActuatorEndpoint> openActuatorEndpoints, @Nullable HiddenErrors hiddenErrors,
+			List<MissingFrameOptions> missingFrameOptions, List<OpenWriteEndpoint> openWriteEndpoints, List<OpenActuatorEndpoint> openActuatorEndpoints, @Nullable HiddenErrors hiddenErrors,
 			List<WeakPasswordEncoder> weakPasswordEncoders, List<MixedRolePrefix> mixedRolePrefixes, List<RepeatedFilter> repeatedFilters,
 			List<SecuredMethodDescription> securedMethods, List<EndpointDescription> endpoints) {
 	}

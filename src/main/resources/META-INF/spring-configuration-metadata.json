@@ -38,6 +38,12 @@
       "defaultValue": true
     },
     {
+      "name": "security-inspector.warn-open-write-endpoints",
+      "type": "java.lang.Boolean",
+      "description": "Whether to check for PUT, PATCH and DELETE endpoints that anonymous users can call, probably by accident.",
+      "defaultValue": true
+    },
+    {
       "name": "security-inspector.warn-missing-frame-options",
       "type": "java.lang.Boolean",
       "description": "Whether to check for chains with sessions whose pages every website can show in a frame.",

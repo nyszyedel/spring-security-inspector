@@ -39,6 +39,12 @@ public enum SecurityProblem {
 		.map(MissingFrameOptions::message)
 		.toList()),
 
+	/** See {@link SecurityFilterChainInspector#openWriteEndpoints()}. */
+	OPEN_WRITE_ENDPOINTS((inspector) -> {
+		List<OpenWriteEndpoint> open = inspector.openWriteEndpoints();
+		return open.isEmpty() ? List.of() : List.of(OpenWriteEndpoint.message(open));
+	}),
+
 	/** See {@link SecurityFilterChainInspector#openActuatorEndpoints()}. */
 	OPEN_ACTUATOR((inspector) -> {
 		List<OpenActuatorEndpoint> open = inspector.openActuatorEndpoints();

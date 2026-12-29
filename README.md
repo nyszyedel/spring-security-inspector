@@ -94,6 +94,7 @@ SecurityFilterChain defaultChain(HttpSecurity http) throws Exception {
   "unsafeCors": [],
   "missingFrameOptions": [],
   "unhandledEndpoints": [],
+  "openWriteEndpoints": [],
   "openActuatorEndpoints": [],
   "hiddenErrors": null,
   "weakPasswordEncoders": [],
@@ -371,6 +372,34 @@ warning off with:
 
 ```properties
 security-inspector.warn-unhandled-endpoints=false
+```
+
+## Changes without a login
+
+A rule that opens a page for reading often opens more than that:
+
+```java
+http.authorizeHttpRequests((requests) -> requests.requestMatchers("/api/products/**").permitAll()
+	.anyRequest().authenticated());
+```
+
+Everybody can see the products now, and delete them. The inspector warns at startup and lists the endpoints under
+`openWriteEndpoints`:
+
+```
+WARN  Everybody can change data without a login: DELETE /api/products/{id} because of permitAll for
+      PathPattern [/api/products/**]. Open only what has to be open, for example with
+      requestMatchers(HttpMethod.GET, ...).permitAll(). An endpoint that is open on purpose needs a rule with its method
+      or its exact path.
+```
+
+It covers `PUT`, `PATCH` and `DELETE`. `POST` is left out, because logins, registrations and webhooks have to be open. If
+you open an endpoint on purpose, say so in the rule, for example with
+`requestMatchers(HttpMethod.DELETE, "/newsletter/{token}").permitAll()`. Endpoints with a checked annotation such as
+`@PreAuthorize` are not reported. If the application checks the access in its own code, turn the warning off with:
+
+```properties
+security-inspector.warn-open-write-endpoints=false
 ```
 
 ## Open Actuator endpoints
@@ -797,6 +826,7 @@ inside of them is not noticed.
 - [x] Warning if CORS shares sessions with every website
 - [x] Warning for pages that every website can show in a frame
 - [x] Warning for endpoints that no chain handles
+- [x] Warning for endpoints that change data without a login
 - [x] Warning for sensitive Actuator endpoints that everybody can call
 - [x] Warning if errors of open endpoints are hidden behind a 401 or 403
 - [x] Warning for password encoders that do not protect passwords

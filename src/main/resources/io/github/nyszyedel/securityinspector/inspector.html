@@ -311,6 +311,20 @@
 		}
 	}
 
+	function renderOpenWriteEndpoints(open) {
+		if (open.length === 0) return;
+		const container = document.getElementById('shadowed');
+		container.append(element('h2', null, 'Endpoints that change data without a login'));
+		for (const entry of open) {
+			const warning = element('div', 'warning');
+			warning.append(element('strong', null, entry.endpoint), ' is open to everybody because ');
+			if (entry.rule) warning.append('of ', element('code', null, entry.rule.access), ' for ', element('code', null, entry.rule.requestMatcher));
+			else warning.append('its chain has no ', element('code', null, 'authorizeHttpRequests'));
+			warning.append('. If that is on purpose, add a rule with its method or its exact path.');
+			container.append(warning);
+		}
+	}
+
 	function renderUnhandledEndpoints(unhandled) {
 		if (unhandled.length === 0) return;
 		const container = document.getElementById('shadowed');
@@ -425,6 +439,7 @@
 			renderUnsafeCors(report.unsafeCors);
 			renderMissingFrameOptions(report.missingFrameOptions);
 			renderUnhandledEndpoints(report.unhandledEndpoints);
+			renderOpenWriteEndpoints(report.openWriteEndpoints);
 			renderOpenActuatorEndpoints(report.openActuatorEndpoints);
 			renderHiddenErrors(report.hiddenErrors);
 			renderWeakPasswordEncoders(report.weakPasswordEncoders);
@@ -439,6 +454,7 @@
 				+ (report.unsafeCors.length > 0 ? report.unsafeCors.length + ' with unsafe CORS, ' : '')
 				+ (report.missingFrameOptions.length > 0 ? report.missingFrameOptions.length + ' without frame options, ' : '')
 				+ (report.unhandledEndpoints.length > 0 ? report.unhandledEndpoints.length + ' without a chain, ' : '')
+				+ (report.openWriteEndpoints.length > 0 ? report.openWriteEndpoints.length + ' open for changes, ' : '')
 				+ (report.openActuatorEndpoints.length > 0 ? report.openActuatorEndpoints.length + ' sensitive Actuator '
 					+ (report.openActuatorEndpoints.length === 1 ? 'endpoint' : 'endpoints') + ' open, ' : '')
 				+ (report.weakPasswordEncoders.length > 0 ? report.weakPasswordEncoders.length + ' weak password '

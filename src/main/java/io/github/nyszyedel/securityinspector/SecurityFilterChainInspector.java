@@ -90,6 +90,14 @@ public interface SecurityFilterChainInspector {
 	List<UnhandledEndpoint> unhandledEndpoints();
 
 	/**
+	 * Finds endpoints for {@code PUT}, {@code PATCH} and {@code DELETE} that anonymous users can call. Endpoints whose rule
+	 * names the method or the exact path are left out, because they are open on purpose. So are Actuator endpoints and
+	 * those without a chain, see {@link #openActuatorEndpoints()} and {@link #unhandledEndpoints()}.
+	 * @return open endpoints sorted by path pattern; empty if nobody can change data by accident
+	 */
+	List<OpenWriteEndpoint> openWriteEndpoints();
+
+	/**
 	 * Finds Actuator endpoints that hand out secrets or change the application, such as {@code heapdump}, and that
 	 * anonymous users can call. Endpoints that change something only count if they need no CSRF token.
 	 * @return open endpoints sorted by path pattern, each operation once; empty if every sensitive endpoint is protected

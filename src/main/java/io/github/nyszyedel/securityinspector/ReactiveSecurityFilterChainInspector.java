@@ -208,6 +208,11 @@ public class ReactiveSecurityFilterChainInspector implements SecurityFilterChain
 	}
 
 	@Override
+	public List<OpenWriteEndpoint> openWriteEndpoints() {
+		return OpenWriteEndpoint.find(this);
+	}
+
+	@Override
 	public List<OpenActuatorEndpoint> openActuatorEndpoints() {
 		return OpenActuatorEndpoint.find(this);
 	}
