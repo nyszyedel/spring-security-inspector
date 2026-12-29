@@ -92,6 +92,7 @@ SecurityFilterChain defaultChain(HttpSecurity http) throws Exception {
   "shadowedRules": [],
   "missingCsrfProtection": [],
   "unsafeCors": [],
+  "missingFrameOptions": [],
   "unhandledEndpoints": [],
   "openActuatorEndpoints": [],
   "hiddenErrors": null,
@@ -319,6 +320,31 @@ warning off with:
 
 ```properties
 security-inspector.warn-unsafe-cors=false
+```
+
+## Pages that every website can frame
+
+The H2 console needs frames, so many projects turn the protection off for the whole application:
+
+```java
+http.headers((headers) -> headers.frameOptions((frameOptions) -> frameOptions.disable()));
+```
+
+Now another website can load a page of the application in an invisible frame and trick logged-in users into clicking on
+it. If users log in with a session, the inspector warns:
+
+```
+WARN  SecurityFilterChain 'webChain' for any request accepts the session of a logged-in user but lets every website show
+      its pages in a frame, so an attacker can trick users into clicking on them. Replace frameOptions.disable() with
+      sameOrigin(), or list the websites you trust in a Content-Security-Policy with frame-ancestors.
+```
+
+The console works with `sameOrigin()`, too. A chain with a `StaticHeadersWriter` or a header writer of your own is not
+reported, because it may write the header. If a proxy in front of the application adds the header, turn the warning off
+with:
+
+```properties
+security-inspector.warn-missing-frame-options=false
 ```
 
 ## Endpoints without a chain
@@ -769,6 +795,7 @@ inside of them is not noticed.
 - [x] Warning for authorization rules that never apply because an earlier rule matches first
 - [x] Warning for chains that use sessions without CSRF protection
 - [x] Warning if CORS shares sessions with every website
+- [x] Warning for pages that every website can show in a frame
 - [x] Warning for endpoints that no chain handles
 - [x] Warning for sensitive Actuator endpoints that everybody can call
 - [x] Warning if errors of open endpoints are hidden behind a 401 or 403

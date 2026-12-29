@@ -29,6 +29,7 @@ import org.springframework.security.web.context.DelegatingSecurityContextReposit
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.security.web.context.SecurityContextHolderFilter;
 import org.springframework.security.web.csrf.CsrfFilter;
+import org.springframework.security.web.header.HeaderWriterFilter;
 import org.springframework.security.web.util.matcher.RequestMatcher;
 import org.springframework.util.ClassUtils;
 import org.springframework.web.cors.CorsConfiguration;
@@ -208,6 +209,24 @@ public class ServletSecurityFilterChainInspector implements SecurityFilterChainI
 	@Override
 	public List<UnsafeCors> unsafeCors() {
 		return UnsafeCors.find(this, sessionChains(filterChains()));
+	}
+
+	@Override
+	public List<MissingFrameOptions> missingFrameOptions() {
+		List<SecurityFilterChain> chains = filterChains();
+		Set<Integer> sessionChains = sessionChains(chains);
+		return describe().stream()
+			.filter(MissingCsrfProtection::needsLogin)
+			.filter((description) -> sessionChains.contains(description.order()))
+			.filter((description) -> MissingFrameOptions.allowsFrames(headerWriters(chains.get(description.order()))))
+			.map(MissingFrameOptions::of)
+			.toList();
+	}
+
+	private static List<?> headerWriters(SecurityFilterChain chain) {
+		HeaderWriterFilter filter = filter(chain, HeaderWriterFilter.class);
+		return (filter != null && PrivateFields.read(filter, "headerWriters") instanceof List<?> writers) ? writers
+				: List.of();
 	}
 
 	/**

@@ -74,6 +74,14 @@ public interface SecurityFilterChainInspector {
 	List<UnsafeCors> unsafeCors();
 
 	/**
+	 * Finds chains that accept the session of a logged-in user but let every website show their pages in a frame. Chains
+	 * without rules that need a login are left out, and so are chains with a header writer of the application, because it
+	 * may write the header.
+	 * @return unprotected chains in the order they are tried; empty if every chain is safe
+	 */
+	List<MissingFrameOptions> missingFrameOptions();
+
+	/**
 	 * Finds endpoints that no chain handles, for example {@code /reports} if the only chain has
 	 * {@code securityMatcher("/api/**")}. Endpoints that a method security annotation protects are left out, and so are
 	 * those that {@code WebSecurityCustomizer#ignoring()} excludes on purpose.

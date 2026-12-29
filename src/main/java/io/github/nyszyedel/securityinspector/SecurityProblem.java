@@ -33,6 +33,12 @@ public enum SecurityProblem {
 	/** See {@link SecurityFilterChainInspector#unsafeCors()}. */
 	UNSAFE_CORS((inspector) -> inspector.unsafeCors().stream().map(UnsafeCors::message).toList()),
 
+	/** See {@link SecurityFilterChainInspector#missingFrameOptions()}. */
+	MISSING_FRAME_OPTIONS((inspector) -> inspector.missingFrameOptions()
+		.stream()
+		.map(MissingFrameOptions::message)
+		.toList()),
+
 	/** See {@link SecurityFilterChainInspector#openActuatorEndpoints()}. */
 	OPEN_ACTUATOR((inspector) -> {
 		List<OpenActuatorEndpoint> open = inspector.openActuatorEndpoints();

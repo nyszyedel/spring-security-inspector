@@ -21,6 +21,8 @@ import org.springframework.security.web.server.authorization.AuthorizationWebFil
 import org.springframework.security.web.server.context.ReactorContextWebFilter;
 import org.springframework.security.web.server.context.WebSessionServerSecurityContextRepository;
 import org.springframework.security.web.server.csrf.CsrfWebFilter;
+import org.springframework.security.web.server.header.CompositeServerHttpHeadersWriter;
+import org.springframework.security.web.server.header.HttpHeaderWriterWebFilter;
 import org.springframework.security.web.server.util.matcher.ServerWebExchangeMatcher;
 import org.springframework.util.ClassUtils;
 import org.springframework.web.cors.CorsConfiguration;
@@ -175,6 +177,29 @@ public class ReactiveSecurityFilterChainInspector implements SecurityFilterChain
 	@Override
 	public List<UnsafeCors> unsafeCors() {
 		return UnsafeCors.find(this, sessionChains(filtersOfChains()));
+	}
+
+	@Override
+	public List<MissingFrameOptions> missingFrameOptions() {
+		List<List<WebFilter>> chains = filtersOfChains();
+		Set<Integer> sessionChains = sessionChains(chains);
+		return describe().stream()
+			.filter(MissingCsrfProtection::needsLogin)
+			.filter((description) -> sessionChains.contains(description.order()))
+			.filter((description) -> MissingFrameOptions.allowsFrames(headerWriters(chains.get(description.order()))))
+			.map(MissingFrameOptions::of)
+			.toList();
+	}
+
+	private static List<?> headerWriters(List<WebFilter> filters) {
+		for (WebFilter filter : filters) {
+			if (filter instanceof HttpHeaderWriterWebFilter) {
+				Object writer = PrivateFields.read(filter, "writer");
+				return (writer instanceof CompositeServerHttpHeadersWriter
+						&& PrivateFields.read(writer, "writers") instanceof List<?> writers) ? writers : List.of(writer);
+			}
+		}
+		return List.of();
 	}
 
 	@Override
