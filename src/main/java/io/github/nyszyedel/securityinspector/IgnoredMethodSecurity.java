@@ -17,8 +17,13 @@ final class IgnoredMethodSecurity {
 			.flatMap((method) -> method.ignoredAnnotations()
 				.stream()
 				.map((annotation) -> annotation + " on " + method.beanName() + "." + method.method()
-						+ " is not checked. " + advice(annotation, reactive)))
+						+ " is not checked. " + ((method.obstacle() != null) ? advice(method.obstacle()) : advice(annotation, reactive))))
 			.toList();
+	}
+
+	private static String advice(String obstacle) {
+		return "Spring checks it in a proxy, and a proxy never sees calls of a " + obstacle
+				+ " method. Move the annotation to a method that other beans call and that is not private, final or static.";
 	}
 
 	private static String advice(String annotation, boolean reactive) {

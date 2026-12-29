@@ -3,17 +3,21 @@ package io.github.nyszyedel.securityinspector;
 import java.lang.reflect.AnnotatedElement;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
+import java.lang.reflect.Proxy;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+import org.springframework.aop.framework.autoproxy.AutoProxyUtils;
 import org.springframework.beans.factory.ListableBeanFactory;
+import org.springframework.beans.factory.config.ConfigurableListableBeanFactory;
 import org.springframework.core.annotation.MergedAnnotation;
 import org.springframework.core.annotation.MergedAnnotations;
 import org.springframework.core.annotation.MergedAnnotations.SearchStrategy;
@@ -49,18 +53,26 @@ final class SecuredMethods {
 			"jakarta.annotation.security.RolesAllowed", JSR_250, "jakarta.annotation.security.PermitAll", JSR_250,
 			"jakarta.annotation.security.DenyAll", JSR_250);
 
+	/** Aspects woven into the classes check every method, so no modifier is in their way. */
+	private static final String ASPECTS = "org.springframework.security.authorization.method.aspectj.";
+
 	private SecuredMethods() {
 	}
 
 	static List<SecuredMethodDescription> of(ListableBeanFactory beanFactory) {
 		Map<String, Class<?>> types = new LinkedHashMap<>();
+		Set<String> interfaceProxies = new HashSet<>();
 		for (String beanName : beanFactory.getBeanDefinitionNames()) {
 			Class<?> type = beanFactory.getType(beanName, false);
 			if (type != null) {
-				types.put(beanName, ClassUtils.getUserClass(type));
+				types.put(beanName, userClass(beanFactory, beanName, type));
+				if (Proxy.isProxyClass(type)) {
+					interfaceProxies.add(beanName);
+				}
 			}
 		}
 		Set<String> enabled = enabledConfigurations(types.values());
+		boolean aspects = types.values().stream().anyMatch((type) -> type.getName().startsWith(ASPECTS));
 		List<SecuredMethodDescription> methods = new ArrayList<>();
 		for (Map.Entry<String, Class<?>> bean : types.entrySet()) {
 			String beanName = bean.getKey();
@@ -71,23 +83,51 @@ final class SecuredMethods {
 			Map<String, String> classAnnotations = annotations(userClass);
 			for (Method method : ReflectionUtils.getUniqueDeclaredMethods(userClass, SecuredMethods::isCandidate)) {
 				Map<String, String> annotations = annotations(method);
-				if (annotations.isEmpty() && Modifier.isPublic(method.getModifiers())) {
+				if (annotations.isEmpty() && Modifier.isPublic(method.getModifiers())
+						&& !Modifier.isStatic(method.getModifiers())) {
 					annotations = classAnnotations;
 				}
 				if (!annotations.isEmpty()) {
+					String obstacle = (aspects || interfaceProxies.contains(beanName)) ? null : obstacle(method);
 					List<String> ignored = annotations.entrySet()
 						.stream()
-						.filter((entry) -> !enabled.contains(CONFIGURATION_BY_ANNOTATION.get(entry.getKey())))
+						.filter((entry) -> obstacle != null || !enabled.contains(CONFIGURATION_BY_ANNOTATION.get(entry.getKey())))
 						.map(Map.Entry::getValue)
 						.toList();
 					methods.add(new SecuredMethodDescription(beanName, userClass.getName(), signature(method),
-							List.copyOf(annotations.values()), ignored));
+							List.copyOf(annotations.values()), ignored, obstacle));
 				}
 			}
 		}
 		methods.sort(Comparator.comparing(SecuredMethodDescription::beanName)
 			.thenComparing(SecuredMethodDescription::method));
 		return methods;
+	}
+
+	/**
+	 * A proxy that only implements the interfaces of a bean does not tell which class it stands for.
+	 */
+	private static Class<?> userClass(ListableBeanFactory beanFactory, String beanName, Class<?> type) {
+		if (Proxy.isProxyClass(type) && beanFactory instanceof ConfigurableListableBeanFactory configurable
+				&& configurable.getMergedBeanDefinition(beanName)
+					.getAttribute(AutoProxyUtils.ORIGINAL_TARGET_CLASS_ATTRIBUTE) instanceof Class<?> target) {
+			return target;
+		}
+		return ClassUtils.getUserClass(type);
+	}
+
+	/**
+	 * The proxy of a bean is a subclass, so it only sees calls of methods that a subclass can override.
+	 */
+	private static String obstacle(Method method) {
+		int modifiers = method.getModifiers();
+		if (Modifier.isPrivate(modifiers)) {
+			return "private";
+		}
+		if (Modifier.isStatic(modifiers)) {
+			return "static";
+		}
+		return Modifier.isFinal(modifiers) ? "final" : null;
 	}
 
 	private static Set<String> enabledConfigurations(Collection<Class<?>> types) {
