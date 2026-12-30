@@ -50,6 +50,12 @@
       "defaultValue": true
     },
     {
+      "name": "security-inspector.warn-session-fixation",
+      "type": "java.lang.Boolean",
+      "description": "Whether to check for chains that keep the session id when a user logs in.",
+      "defaultValue": true
+    },
+    {
       "name": "security-inspector.warn-hidden-errors",
       "type": "java.lang.Boolean",
       "description": "Whether to check for open endpoints whose errors are hidden behind a 401 or 403.",

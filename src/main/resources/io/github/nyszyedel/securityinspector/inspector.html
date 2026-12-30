@@ -325,6 +325,20 @@
 		}
 	}
 
+	function renderSessionFixations(fixations) {
+		if (fixations.length === 0) return;
+		const container = document.getElementById('shadowed');
+		container.append(element('h2', null, 'Sessions that survive the login'));
+		for (const entry of fixations) {
+			const warning = element('div', 'warning');
+			warning.append(element('strong', null, entry.chain || 'chain ' + entry.order), ' for ',
+				element('code', null, entry.chainMatcher), ' keeps the session id when a user logs in, so an attacker who '
+				+ 'planted the id in the browser before is logged in as that user, too. Remove ',
+				element('code', null, 'sessionFixation().none()'), '.');
+			container.append(warning);
+		}
+	}
+
 	function renderUnhandledEndpoints(unhandled) {
 		if (unhandled.length === 0) return;
 		const container = document.getElementById('shadowed');
@@ -438,6 +452,7 @@
 			renderMissingCsrf(report.missingCsrfProtection);
 			renderUnsafeCors(report.unsafeCors);
 			renderMissingFrameOptions(report.missingFrameOptions);
+			renderSessionFixations(report.sessionFixations);
 			renderUnhandledEndpoints(report.unhandledEndpoints);
 			renderOpenWriteEndpoints(report.openWriteEndpoints);
 			renderOpenActuatorEndpoints(report.openActuatorEndpoints);
@@ -453,6 +468,7 @@
 				+ (report.missingCsrfProtection.length > 0 ? report.missingCsrfProtection.length + ' without CSRF protection, ' : '')
 				+ (report.unsafeCors.length > 0 ? report.unsafeCors.length + ' with unsafe CORS, ' : '')
 				+ (report.missingFrameOptions.length > 0 ? report.missingFrameOptions.length + ' without frame options, ' : '')
+				+ (report.sessionFixations.length > 0 ? report.sessionFixations.length + ' keeping the session id, ' : '')
 				+ (report.unhandledEndpoints.length > 0 ? report.unhandledEndpoints.length + ' without a chain, ' : '')
 				+ (report.openWriteEndpoints.length > 0 ? report.openWriteEndpoints.length + ' open for changes, ' : '')
 				+ (report.openActuatorEndpoints.length > 0 ? report.openActuatorEndpoints.length + ' sensitive Actuator '

@@ -45,6 +45,9 @@ public enum SecurityProblem {
 		return open.isEmpty() ? List.of() : List.of(OpenWriteEndpoint.message(open));
 	}),
 
+	/** See {@link SecurityFilterChainInspector#sessionFixations()}. */
+	SESSION_FIXATION((inspector) -> inspector.sessionFixations().stream().map(SessionFixation::message).toList()),
+
 	/** See {@link SecurityFilterChainInspector#openActuatorEndpoints()}. */
 	OPEN_ACTUATOR((inspector) -> {
 		List<OpenActuatorEndpoint> open = inspector.openActuatorEndpoints();

@@ -82,6 +82,15 @@ public interface SecurityFilterChainInspector {
 	List<MissingFrameOptions> missingFrameOptions();
 
 	/**
+	 * Finds chains that keep the session id when a user logs in. WebFlux always changes the id. Chains with a session
+	 * strategy of the application are left out, because it may change the id.
+	 * @return unprotected chains in the order they are tried; empty if every chain is safe
+	 */
+	default List<SessionFixation> sessionFixations() {
+		return List.of();
+	}
+
+	/**
 	 * Finds endpoints that no chain handles, for example {@code /reports} if the only chain has
 	 * {@code securityMatcher("/api/**")}. Endpoints that a method security annotation protects are left out, and so are
 	 * those that {@code WebSecurityCustomizer#ignoring()} excludes on purpose.

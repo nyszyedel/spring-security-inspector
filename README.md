@@ -93,6 +93,7 @@ SecurityFilterChain defaultChain(HttpSecurity http) throws Exception {
   "missingCsrfProtection": [],
   "unsafeCors": [],
   "missingFrameOptions": [],
+  "sessionFixations": [],
   "unhandledEndpoints": [],
   "openWriteEndpoints": [],
   "openActuatorEndpoints": [],
@@ -346,6 +347,31 @@ with:
 
 ```properties
 security-inspector.warn-missing-frame-options=false
+```
+
+## Sessions that survive the login
+
+Spring Security gives a session a new id when a user logs in. Some projects turn that off, often because of a session
+that got lost in an old version or behind a load balancer:
+
+```java
+http.sessionManagement((sessions) -> sessions.sessionFixation((fixation) -> fixation.none()));
+```
+
+Now an attacker can plant the id of their own session in the browser of a user, for example from another subdomain, and
+wait for the login. The id stays the same, so the attacker is logged in as that user. The inspector warns:
+
+```
+WARN  SecurityFilterChain 'webChain' for any request keeps the session id when a user logs in, so an attacker who planted
+      the id in the browser before is logged in as that user, too. Remove sessionFixation().none(), the default changes
+      the id and keeps the attributes of the session.
+```
+
+A chain with a `SessionAuthenticationStrategy` of your own is not reported, because it may change the id. WebFlux always
+changes it. Turn the warning off with:
+
+```properties
+security-inspector.warn-session-fixation=false
 ```
 
 ## Endpoints without a chain
@@ -825,6 +851,7 @@ inside of them is not noticed.
 - [x] Warning for chains that use sessions without CSRF protection
 - [x] Warning if CORS shares sessions with every website
 - [x] Warning for pages that every website can show in a frame
+- [x] Warning for sessions that keep their id when a user logs in
 - [x] Warning for endpoints that no chain handles
 - [x] Warning for endpoints that change data without a login
 - [x] Warning for sensitive Actuator endpoints that everybody can call

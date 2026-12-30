@@ -223,6 +223,24 @@ public class ServletSecurityFilterChainInspector implements SecurityFilterChainI
 			.toList();
 	}
 
+	@Override
+	public List<SessionFixation> sessionFixations() {
+		List<SecurityFilterChain> chains = filterChains();
+		Set<Integer> sessionChains = sessionChains(chains);
+		return describe().stream()
+			.filter((description) -> sessionChains.contains(description.order()))
+			.filter((description) -> keepsSessionId(chains.get(description.order())))
+			.map(SessionFixation::of)
+			.toList();
+	}
+
+	private static boolean keepsSessionId(SecurityFilterChain chain) {
+		return chain.getFilters()
+			.stream()
+			.filter(AbstractAuthenticationProcessingFilter.class::isInstance)
+			.anyMatch((filter) -> SessionFixation.keepsSessionId(PrivateFields.read(filter, "sessionStrategy")));
+	}
+
 	private static List<?> headerWriters(SecurityFilterChain chain) {
 		HeaderWriterFilter filter = filter(chain, HeaderWriterFilter.class);
 		return (filter != null && PrivateFields.read(filter, "headerWriters") instanceof List<?> writers) ? writers
