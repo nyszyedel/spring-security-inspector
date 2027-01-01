@@ -509,8 +509,8 @@ WARN  JWT decoder 'jwtDecoderByIssuerUri' does not check for whom a token was is
       spring.security.oauth2.resourceserver.jwt.audiences to the audience of this application.
 ```
 
-Own decoders and applications with an `OAuth2TokenValidator` bean are left out, because they may check the audience
-themselves. Turn the warning off with:
+Your own `NimbusJwtDecoder` is checked as well: one with nothing but `JwtValidators.createDefault()` has the same gap.
+A validator you wrote yourself is trusted, because the inspector cannot tell what it checks. Turn the warning off with:
 
 ```properties
 security-inspector.warn-unchecked-audience=false
