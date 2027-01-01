@@ -121,10 +121,10 @@ public interface SecurityFilterChainInspector {
 	List<WeakPasswordEncoder> weakPasswordEncoders();
 
 	/**
-	 * Finds the JWT decoder of Spring Boot if it accepts tokens that were issued for other applications, because
-	 * {@code spring.security.oauth2.resourceserver.jwt.audiences} is not set. Applications with an
-	 * {@code OAuth2TokenValidator} bean or an own decoder are left out, they may check the audience themselves.
-	 * @return the decoder; empty if the audience is checked or the application uses no JWT
+	 * Finds JWT decoders that accept tokens issued for other applications: the one of Spring Boot if
+	 * {@code spring.security.oauth2.resourceserver.jwt.audiences} is not set, and decoders of the application whose
+	 * validators check something else. Validators written by the application are trusted to check the audience.
+	 * @return the decoders; empty if the audience is checked or the application uses no JWT
 	 */
 	List<UncheckedAudience> uncheckedAudiences();
 

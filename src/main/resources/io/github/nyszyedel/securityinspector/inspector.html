@@ -379,10 +379,9 @@
 		if (decoders.length === 0) return;
 		const container = document.getElementById('shadowed');
 		container.append(element('h2', null, 'Tokens for other applications'));
-		for (const { beanName } of decoders) {
+		for (const { beanName, fix } of decoders) {
 			const warning = element('div', 'warning');
-			warning.append(element('strong', null, beanName), ' accepts tokens that were issued for other applications. Set ',
-				element('code', null, 'spring.security.oauth2.resourceserver.jwt.audiences'), '.');
+			warning.append(element('strong', null, beanName), ' accepts tokens that were issued for other applications. ' + fix);
 			container.append(warning);
 		}
 	}
