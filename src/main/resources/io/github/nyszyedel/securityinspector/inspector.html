@@ -375,6 +375,18 @@
 		}
 	}
 
+	function renderUncheckedAudiences(decoders) {
+		if (decoders.length === 0) return;
+		const container = document.getElementById('shadowed');
+		container.append(element('h2', null, 'Tokens for other applications'));
+		for (const { beanName } of decoders) {
+			const warning = element('div', 'warning');
+			warning.append(element('strong', null, beanName), ' accepts tokens that were issued for other applications. Set ',
+				element('code', null, 'spring.security.oauth2.resourceserver.jwt.audiences'), '.');
+			container.append(warning);
+		}
+	}
+
 	function renderMixedRolePrefixes(mixed) {
 		if (mixed.length === 0) return;
 		const container = document.getElementById('shadowed');
@@ -458,6 +470,7 @@
 			renderOpenActuatorEndpoints(report.openActuatorEndpoints);
 			renderHiddenErrors(report.hiddenErrors);
 			renderWeakPasswordEncoders(report.weakPasswordEncoders);
+			renderUncheckedAudiences(report.uncheckedAudiences);
 			renderMixedRolePrefixes(report.mixedRolePrefixes);
 			renderRepeatedFilters(report.repeatedFilters);
 			renderEndpoints(report.endpoints);
@@ -475,6 +488,7 @@
 					+ (report.openActuatorEndpoints.length === 1 ? 'endpoint' : 'endpoints') + ' open, ' : '')
 				+ (report.weakPasswordEncoders.length > 0 ? report.weakPasswordEncoders.length + ' weak password '
 					+ (report.weakPasswordEncoders.length === 1 ? 'encoder' : 'encoders') + ', ' : '')
+				+ (report.uncheckedAudiences.length > 0 ? 'audience of tokens not checked, ' : '')
 				+ (report.mixedRolePrefixes.length > 0 ? report.mixedRolePrefixes.length + ' mixed role '
 					+ (report.mixedRolePrefixes.length === 1 ? 'prefix' : 'prefixes') + ', ' : '')
 				+ (report.repeatedFilters.length > 0 ? report.repeatedFilters.length + ' repeated '

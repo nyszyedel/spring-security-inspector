@@ -31,7 +31,8 @@ public class SecurityFilterChainsEndpoint {
 		return new SecurityFilterChainsReport(this.inspector.describe(), this.inspector.shadowedChains(),
 				this.inspector.shadowedRules(), this.inspector.unhandledEndpoints(), this.inspector.missingCsrfProtection(),
 				this.inspector.unsafeCors(), this.inspector.missingFrameOptions(), this.inspector.sessionFixations(), this.inspector.openWriteEndpoints(), this.inspector.openActuatorEndpoints(), this.inspector.hiddenErrors(),
-				this.inspector.weakPasswordEncoders(), this.inspector.mixedRolePrefixes(), this.inspector.repeatedFilters(),
+				this.inspector.weakPasswordEncoders(), this.inspector.uncheckedAudiences(),
+				this.inspector.mixedRolePrefixes(), this.inspector.repeatedFilters(),
 				this.inspector.securedMethods(), this.inspector.endpoints());
 	}
 
@@ -78,6 +79,7 @@ public class SecurityFilterChainsEndpoint {
 	 * @param openActuatorEndpoints sensitive Actuator endpoints that anonymous users can call
 	 * @param hiddenErrors why anonymous users do not see the real errors of open endpoints; {@code null} if they do
 	 * @param weakPasswordEncoders password encoders that do not protect new passwords
+	 * @param uncheckedAudiences JWT decoders that accept tokens issued for other applications
 	 * @param mixedRolePrefixes roles that are checked with and without the prefix {@code ROLE_}
 	 * @param repeatedFilters filters that run twice or for requests of other chains because they are beans
 	 * @param securedMethods bean methods guarded by method security annotations
@@ -87,7 +89,8 @@ public class SecurityFilterChainsEndpoint {
 			List<ShadowedSecurityFilterChain> shadowed, List<ShadowedAuthorizationRule> shadowedRules,
 			List<UnhandledEndpoint> unhandledEndpoints, List<MissingCsrfProtection> missingCsrfProtection, List<UnsafeCors> unsafeCors,
 			List<MissingFrameOptions> missingFrameOptions, List<SessionFixation> sessionFixations, List<OpenWriteEndpoint> openWriteEndpoints, List<OpenActuatorEndpoint> openActuatorEndpoints, @Nullable HiddenErrors hiddenErrors,
-			List<WeakPasswordEncoder> weakPasswordEncoders, List<MixedRolePrefix> mixedRolePrefixes, List<RepeatedFilter> repeatedFilters,
+			List<WeakPasswordEncoder> weakPasswordEncoders, List<UncheckedAudience> uncheckedAudiences,
+			List<MixedRolePrefix> mixedRolePrefixes, List<RepeatedFilter> repeatedFilters,
 			List<SecuredMethodDescription> securedMethods, List<EndpointDescription> endpoints) {
 	}
 

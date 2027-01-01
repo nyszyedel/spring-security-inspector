@@ -223,6 +223,11 @@ public class ReactiveSecurityFilterChainInspector implements SecurityFilterChain
 	}
 
 	@Override
+	public List<UncheckedAudience> uncheckedAudiences() {
+		return UncheckedAudience.find(this.beanFactory, "ReactiveJwtDecoder");
+	}
+
+	@Override
 	public List<MixedRolePrefix> mixedRolePrefixes() {
 		return MixedRolePrefix.find(this, this.beanFactory);
 	}

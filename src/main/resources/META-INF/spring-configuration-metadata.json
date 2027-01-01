@@ -68,6 +68,12 @@
       "defaultValue": true
     },
     {
+      "name": "security-inspector.warn-unchecked-audience",
+      "type": "java.lang.Boolean",
+      "description": "Whether to check for JWT decoders that accept tokens issued for other applications.",
+      "defaultValue": true
+    },
+    {
       "name": "security-inspector.warn-mixed-role-prefix",
       "type": "java.lang.Boolean",
       "description": "Whether to check for roles that are checked with and without the prefix ROLE_.",

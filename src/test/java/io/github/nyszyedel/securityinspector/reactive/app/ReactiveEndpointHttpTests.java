@@ -13,7 +13,7 @@ import org.springframework.boot.test.web.server.LocalServerPort;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-		properties = { "spring.main.web-application-type=reactive",
+		properties = { "spring.main.web-application-type=reactive", "spring.security.user.password=test",
 				"management.endpoints.web.exposure.include=securityfilterchains,securityinspector,env" })
 class ReactiveEndpointHttpTests {
 

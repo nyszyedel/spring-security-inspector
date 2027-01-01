@@ -333,6 +333,11 @@ public class ServletSecurityFilterChainInspector implements SecurityFilterChainI
 	}
 
 	@Override
+	public List<UncheckedAudience> uncheckedAudiences() {
+		return UncheckedAudience.find(this.beanFactory, "JwtDecoder");
+	}
+
+	@Override
 	public List<MixedRolePrefix> mixedRolePrefixes() {
 		return MixedRolePrefix.find(this, this.beanFactory);
 	}

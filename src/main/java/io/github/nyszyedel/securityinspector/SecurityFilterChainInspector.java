@@ -121,6 +121,14 @@ public interface SecurityFilterChainInspector {
 	List<WeakPasswordEncoder> weakPasswordEncoders();
 
 	/**
+	 * Finds the JWT decoder of Spring Boot if it accepts tokens that were issued for other applications, because
+	 * {@code spring.security.oauth2.resourceserver.jwt.audiences} is not set. Applications with an
+	 * {@code OAuth2TokenValidator} bean or an own decoder are left out, they may check the audience themselves.
+	 * @return the decoder; empty if the audience is checked or the application uses no JWT
+	 */
+	List<UncheckedAudience> uncheckedAudiences();
+
+	/**
 	 * Finds roles that are checked with the prefix {@code ROLE_} in one rule or annotation and without it in another,
 	 * for example with {@code hasRole("ADMIN")} and {@code hasAuthority("ADMIN")}. Checks that accept both are left out,
 	 * and so are applications that change the prefix with {@code GrantedAuthorityDefaults}.
