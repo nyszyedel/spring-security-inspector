@@ -97,6 +97,7 @@ SecurityFilterChain defaultChain(HttpSecurity http) throws Exception {
   "unhandledEndpoints": [],
   "openWriteEndpoints": [],
   "openActuatorEndpoints": [],
+  "openH2Consoles": [],
   "hiddenErrors": null,
   "weakPasswordEncoders": [],
   "uncheckedAudiences": [],
@@ -448,6 +449,27 @@ use `assertThat(inspector).protectsActuatorEndpoints()`. Turn the warning off wi
 
 ```properties
 security-inspector.warn-open-actuator=false
+```
+
+## Open H2 console
+
+To get the H2 console working, tutorials open it for everybody, and the line easily survives until production:
+
+```java
+.requestMatchers("/h2-console/**").permitAll()
+```
+
+```
+WARN  Anonymous users can open the H2 console at /h2-console/*. Whoever knows the database login can run any SQL there,
+      and with it code on the server. [...] Set spring.h2.console.enabled=false outside of development, or require a role
+      for PathRequest.toH2Console().
+```
+
+The console is a servlet of its own and not in the list of endpoints. H2 only answers requests from localhost by
+default, but behind a reverse proxy on the same machine every request comes from there. Turn the warning off with:
+
+```properties
+security-inspector.warn-open-h2-console=false
 ```
 
 ## Hidden errors
@@ -875,6 +897,7 @@ inside of them is not noticed.
 - [x] Warning for endpoints that no chain handles
 - [x] Warning for endpoints that change data without a login
 - [x] Warning for sensitive Actuator endpoints that everybody can call
+- [x] Warning if everybody can open the H2 console
 - [x] Warning if errors of open endpoints are hidden behind a 401 or 403
 - [x] Warning for password encoders that do not protect passwords
 - [x] Warning if tokens for other applications are accepted
