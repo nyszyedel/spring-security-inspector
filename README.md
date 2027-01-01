@@ -99,6 +99,7 @@ SecurityFilterChain defaultChain(HttpSecurity http) throws Exception {
   "openActuatorEndpoints": [],
   "hiddenErrors": null,
   "weakPasswordEncoders": [],
+  "uncheckedAudiences": [],
   "mixedRolePrefixes": [],
   "repeatedFilters": [],
   "securedMethods": [],
@@ -496,6 +497,25 @@ weak encoder. Encoders that are not beans are not found. Turn the warning off wi
 security-inspector.warn-weak-passwords=false
 ```
 
+## Tokens for other applications
+
+With only `issuer-uri` or `jwk-set-uri`, a resource server accepts every token its authorization server signed, also
+one that a user gave to a completely different application. Whoever runs that application can use the token here. The
+inspector warns if the decoder of Spring Boot does not check the audience:
+
+```
+WARN  JWT decoder 'jwtDecoderByIssuerUri' does not check for whom a token was issued, so a token that a user gave to
+      another application of the same authorization server is accepted here, too. Set
+      spring.security.oauth2.resourceserver.jwt.audiences to the audience of this application.
+```
+
+Own decoders and applications with an `OAuth2TokenValidator` bean are left out, because they may check the audience
+themselves. Turn the warning off with:
+
+```properties
+security-inspector.warn-unchecked-audience=false
+```
+
 ## Roles with and without prefix
 
 `hasRole("ADMIN")` needs the authority `ROLE_ADMIN`, `hasAuthority("ADMIN")` needs `ADMIN`. A user usually has only one of
@@ -857,6 +877,7 @@ inside of them is not noticed.
 - [x] Warning for sensitive Actuator endpoints that everybody can call
 - [x] Warning if errors of open endpoints are hidden behind a 401 or 403
 - [x] Warning for password encoders that do not protect passwords
+- [x] Warning if tokens for other applications are accepted
 - [x] Stop the start of an application with security problems
 - [x] Web UI to browse chains and simulate requests
 - [x] Inventory of all authorization rules and `@PreAuthorize` methods, with a warning for ignored annotations
