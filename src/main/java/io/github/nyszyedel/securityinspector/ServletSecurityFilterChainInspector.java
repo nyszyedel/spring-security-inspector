@@ -17,6 +17,7 @@ import jakarta.servlet.http.HttpServletRequest;
 
 import org.springframework.beans.factory.ListableBeanFactory;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
+import org.springframework.boot.web.servlet.ServletRegistrationBean;
 import org.springframework.security.authorization.AuthorizationManager;
 import org.springframework.security.authorization.AuthorizationResult;
 import org.springframework.security.core.Authentication;
@@ -325,6 +326,14 @@ public class ServletSecurityFilterChainInspector implements SecurityFilterChainI
 	@Override
 	public List<OpenActuatorEndpoint> openActuatorEndpoints() {
 		return OpenActuatorEndpoint.find(this);
+	}
+
+	@Override
+	@SuppressWarnings({ "unchecked", "rawtypes" })
+	public List<OpenH2Console> openH2Consoles() {
+		Map<String, ServletRegistrationBean<?>> servlets = (Map) this.beanFactory
+			.getBeansOfType(ServletRegistrationBean.class, true, false);
+		return OpenH2Console.find(this, servlets);
 	}
 
 	@Override

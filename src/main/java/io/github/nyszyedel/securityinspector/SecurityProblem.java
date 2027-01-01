@@ -54,6 +54,9 @@ public enum SecurityProblem {
 		return open.isEmpty() ? List.of() : List.of(OpenActuatorEndpoint.message(open));
 	}),
 
+	/** See {@link SecurityFilterChainInspector#openH2Consoles()}. */
+	OPEN_H2_CONSOLE((inspector) -> inspector.openH2Consoles().stream().map(OpenH2Console::message).toList()),
+
 	/** See {@link SecurityFilterChainInspector#hiddenErrors()}. */
 	HIDDEN_ERRORS((inspector) -> {
 		HiddenErrors hidden = inspector.hiddenErrors();

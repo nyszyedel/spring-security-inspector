@@ -56,6 +56,12 @@
       "defaultValue": true
     },
     {
+      "name": "security-inspector.warn-open-h2-console",
+      "type": "java.lang.Boolean",
+      "description": "Whether to check for an H2 console that anonymous users can open.",
+      "defaultValue": true
+    },
+    {
       "name": "security-inspector.warn-hidden-errors",
       "type": "java.lang.Boolean",
       "description": "Whether to check for open endpoints whose errors are hidden behind a 401 or 403.",

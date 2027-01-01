@@ -114,6 +114,13 @@ public interface SecurityFilterChainInspector {
 	List<OpenActuatorEndpoint> openActuatorEndpoints();
 
 	/**
+	 * Finds the web console of the H2 database if anonymous users can open it. It is a servlet of its own, so
+	 * {@link #endpoints()} does not list it.
+	 * @return the open console; empty if it is protected, turned off or the application runs on WebFlux
+	 */
+	List<OpenH2Console> openH2Consoles();
+
+	/**
 	 * Finds {@code PasswordEncoder} beans that store new passwords as plain text, with a fast hash such as MD5 or
 	 * SHA-256, or with BCrypt below its default strength. Encoders that are not beans are not found.
 	 * @return weak encoders; empty if every encoder protects the passwords

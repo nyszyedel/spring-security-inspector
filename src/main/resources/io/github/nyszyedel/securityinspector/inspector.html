@@ -363,6 +363,18 @@
 		}
 	}
 
+	function renderOpenH2Consoles(consoles) {
+		if (consoles.length === 0) return;
+		const container = document.getElementById('shadowed');
+		container.append(element('h2', null, 'Open H2 console'));
+		for (const { path } of consoles) {
+			const warning = element('div', 'warning');
+			warning.append('Anonymous users can open the H2 console at ', element('strong', null, path), '. Set ',
+				element('code', null, 'spring.h2.console.enabled=false'), ' outside of development.');
+			container.append(warning);
+		}
+	}
+
 	function renderWeakPasswordEncoders(encoders) {
 		if (encoders.length === 0) return;
 		const container = document.getElementById('shadowed');
@@ -467,6 +479,7 @@
 			renderUnhandledEndpoints(report.unhandledEndpoints);
 			renderOpenWriteEndpoints(report.openWriteEndpoints);
 			renderOpenActuatorEndpoints(report.openActuatorEndpoints);
+			renderOpenH2Consoles(report.openH2Consoles);
 			renderHiddenErrors(report.hiddenErrors);
 			renderWeakPasswordEncoders(report.weakPasswordEncoders);
 			renderUncheckedAudiences(report.uncheckedAudiences);
@@ -485,6 +498,7 @@
 				+ (report.openWriteEndpoints.length > 0 ? report.openWriteEndpoints.length + ' open for changes, ' : '')
 				+ (report.openActuatorEndpoints.length > 0 ? report.openActuatorEndpoints.length + ' sensitive Actuator '
 					+ (report.openActuatorEndpoints.length === 1 ? 'endpoint' : 'endpoints') + ' open, ' : '')
+				+ (report.openH2Consoles.length > 0 ? 'H2 console open, ' : '')
 				+ (report.weakPasswordEncoders.length > 0 ? report.weakPasswordEncoders.length + ' weak password '
 					+ (report.weakPasswordEncoders.length === 1 ? 'encoder' : 'encoders') + ', ' : '')
 				+ (report.uncheckedAudiences.length > 0 ? 'audience of tokens not checked, ' : '')

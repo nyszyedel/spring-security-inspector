@@ -217,6 +217,12 @@ public class ReactiveSecurityFilterChainInspector implements SecurityFilterChain
 		return OpenActuatorEndpoint.find(this);
 	}
 
+	/** The console is a servlet. */
+	@Override
+	public List<OpenH2Console> openH2Consoles() {
+		return List.of();
+	}
+
 	@Override
 	public List<WeakPasswordEncoder> weakPasswordEncoders() {
 		return WeakPasswordEncoder.find(this.beanFactory);
